@@ -50,10 +50,16 @@ target_include_directories(recorder PUBLIC src)
 target_link_libraries(recorder PUBLIC calibration opencv_imgproc opencv_imgcodecs)
 target_compile_options(recorder PRIVATE -Wall -Wextra)
 
-# Recording format v1 reader + playback thread: no GL, no device.
+# Recording format v1 reader (synchronous decode + registration): no GL, no device.
+add_library(recording_reader STATIC src/recording_reader.cpp)
+target_include_directories(recording_reader PUBLIC src)
+target_link_libraries(recording_reader PUBLIC calibration opencv_imgproc opencv_imgcodecs)
+target_compile_options(recording_reader PRIVATE -Wall -Wextra)
+
+# Playback thread on top of the reader: no GL, no device.
 add_library(recording_player STATIC src/recording_player.cpp)
 target_include_directories(recording_player PUBLIC src)
-target_link_libraries(recording_player PUBLIC calibration opencv_imgproc opencv_imgcodecs)
+target_link_libraries(recording_player PUBLIC recording_reader)
 target_compile_options(recording_player PRIVATE -Wall -Wextra)
 
 add_executable(kinect_viewer src/main.cpp src/kinect_device.cpp src/viewer_ui.cpp)
