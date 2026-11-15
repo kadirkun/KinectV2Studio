@@ -11,14 +11,14 @@
       forAllSystems = f: nixpkgs.lib.genAttrs systems (system: f system);
 
       # CUDA is unfree, so the CUDA variants need a nixpkgs instance that
-      # allows it. Kept narrow: only the CUDA packages are whitelisted.
+      # allows it. Kept narrow: only packages whose licences are all the CUDA
+      # EULA are allowed. (A name list broke whenever nixpkgs renamed CUDA
+      # packages, e.g. cuda_cccl -> cccl, libnvvm, cuda_crt.)
       pkgsFor = system: import nixpkgs {
         inherit system;
         config.allowUnfreePredicate = pkg:
-          builtins.elem (nixpkgs.lib.getName pkg) [
-            "cuda_cudart" "cuda_cccl" "cuda_nvcc" "cuda_profiler_api"
-            "cuda-merged" "libnpp" "libcublas"
-          ];
+          builtins.all (l: (l.shortName or "") == "CUDA EULA")
+            (nixpkgs.lib.toList (pkg.meta.license or [ ]));
       };
     in
     {
