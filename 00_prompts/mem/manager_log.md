@@ -35,3 +35,9 @@
 - Result: mem/specs/viewer.md (63 lines: build/run, CLI flags, KinectDevice threading, frame_convert) + Spec Index entry, one commit, pushed
 - Findings: none (IR panel uses maxValue 20000, not 65535)
 - Action: none
+
+## Iter 007 — 2026-11-15 16:28 — Phase 1 — KVS-R1 — OK
+- Class: Review — Estimate: 45 — Duration: 3
+- Result: clean build + ctest, re-ran every KVS-01..04 scenario on the real sensor (all PASS), merged feature/kinect-viewer into main (41143a4), worktree + branch removed, pushed
+- Findings: none — all phases complete
+- Action: none; loop finished (7 of 10 iterations)
