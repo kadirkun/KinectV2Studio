@@ -85,3 +85,9 @@
 - Result: point_cloud lib (buildPointCloud pinhole on IR intrinsics, binary PLY writer) + ctest with synthetic plane; C3.1 PASS
 - Findings: none
 - Action: none
+
+## Iter 015 — 2026-11-15 17:09 — Phase 4 — KVS-14 — OK
+- Class: Standard — Estimate: 30 — Duration: 6
+- Result: kvs_export --format tum (layout, mm×5 depth, registered rgb, timestamps), refuses non-empty OUT_DIR; extracted RecordingReader from RecordingPlayer (playback_test still passes); C4.1 PASS
+- Findings: touched Phase 2 file recording_player.* (refactor, not a contract change) — possible merge overlap with Phase 3 only via CMakeLists.txt
+- Action: none
