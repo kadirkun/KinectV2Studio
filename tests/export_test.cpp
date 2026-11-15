@@ -1,5 +1,5 @@
-// Exports a synthetic recording (written by Recorder) to TUM RGB-D and checks layout, timestamps, depth scaling,
-// registered colour and intrinsics; rejects a non-empty out dir and a bad recording. No hardware.
+// Exports a synthetic recording (written by Recorder) to TUM RGB-D and Open3D/Redwood and checks layout, timestamps,
+// depth scaling, registered colour and intrinsics; rejects a non-empty out dir and a bad recording. No hardware.
 #include "dataset_export.h"
 #include "recorder.h"
 #include "recording_reader.h"
@@ -137,6 +137,49 @@ int main(int argc, char** argv) {
         rejected = true;
     }
     assert(rejected && !fs::exists(tmp / "out2"));
+
+    // Open3D/Redwood: color/*.jpg + depth/*.png (mm) by index, intrinsic.json from calibration.json (contract C4.2).
+    const fs::path o3d = tmp / "open3d";
+    assert(exportOpen3d(rec.string(), o3d.string()) == kFrames);
+    assert(std::distance(fs::directory_iterator(o3d / "color"), fs::directory_iterator()) == kFrames);
+    assert(std::distance(fs::directory_iterator(o3d / "depth"), fs::directory_iterator()) == kFrames);
+    for (int i = 0; i < kFrames; ++i) {
+        char name[16];
+        std::snprintf(name, sizeof name, "%06d", i);
+        const cv::Mat d = cv::imread((o3d / "depth" / (std::string(name) + ".png")).string(), cv::IMREAD_UNCHANGED);
+        assert(d.type() == CV_16UC1 && d.cols == 512 && d.rows == 424);
+        assert(d.at<std::uint16_t>(205, 257) == 1000 + i);  // principal point: undistorted = raw, mm
+        const cv::Mat c = cv::imread((o3d / "color" / (std::string(name) + ".jpg")).string(), cv::IMREAD_UNCHANGED);
+        assert(c.type() == CV_8UC3 && c.cols == 512 && c.rows == 424);
+        const cv::Vec3b px = c.at<cv::Vec3b>(205, 257);
+        assert(std::abs(px[0] - 200) <= 3 && std::abs(px[1] - 100) <= 3 && std::abs(px[2] - 50) <= 3);
+    }
+    {
+        Calibration cal;
+        assert(loadCalibration((rec / "calibration.json").string(), cal));
+        cv::FileStorage fsIntr((o3d / "intrinsic.json").string(), cv::FileStorage::READ);
+        assert(fsIntr.isOpened() && static_cast<int>(fsIntr["width"]) == 512 && static_cast<int>(fsIntr["height"]) == 424);
+        std::vector<double> m;
+        fsIntr["intrinsic_matrix"] >> m;
+        const std::vector<double> expected = {cal.ir.fx, 0, 0, 0, cal.ir.fy, 0, cal.ir.cx, cal.ir.cy, 1};
+        assert(m.size() == 9);
+        for (int k = 0; k < 9; ++k) assert(static_cast<float>(m[k]) == static_cast<float>(expected[k]));
+        std::printf("open3d intrinsic_matrix = [%g %g %g %g %g %g %g %g %g]\n", m[0], m[1], m[2], m[3], m[4], m[5], m[6],
+                    m[7], m[8]);
+    }
+    assert(throwsExportError([&] { exportOpen3d(rec.string(), o3d.string()); }));
+    if (argc > 1) {
+        const fs::path cliOut = tmp / "open3d_cli";
+        const std::string cmd = std::string(argv[1]) + " --format open3d '" + rec.string() + "' '" + cliOut.string() + "'";
+        assert(std::system(cmd.c_str()) == 0 && fs::exists(cliOut / "intrinsic.json") && fs::exists(cliOut / "depth/000004.png"));
+    }
+    rejected = false;
+    try {
+        exportOpen3d((tmp / "missing").string(), (tmp / "out4").string());
+    } catch (const PlaybackError&) {
+        rejected = true;
+    }
+    assert(rejected && !fs::exists(tmp / "out4"));
 
     // Non-increasing timestamps would collide as TUM file names.
     {

@@ -10,10 +10,11 @@
 namespace {
 
 void printUsage(std::FILE* to) {
-    std::fputs("usage: kvs_export --format tum IN_DIR OUT_DIR\n"
-               "  --format tum   TUM RGB-D: rgb/ depth/ (mm x 5), rgb.txt, depth.txt, associations.txt, intrinsics.txt\n"
-               "  IN_DIR         a recording written by kinect_viewer --record\n"
-               "  OUT_DIR        created; must not exist or must be empty\n",
+    std::fputs("usage: kvs_export --format tum|open3d IN_DIR OUT_DIR\n"
+               "  --format tum     TUM RGB-D: rgb/ depth/ (mm x 5), rgb.txt, depth.txt, associations.txt, intrinsics.txt\n"
+               "  --format open3d  Open3D/Redwood: color/*.jpg, depth/*.png (mm), intrinsic.json\n"
+               "  IN_DIR           a recording written by kinect_viewer --record\n"
+               "  OUT_DIR          created; must not exist or must be empty\n",
                to);
 }
 
@@ -39,11 +40,12 @@ int main(int argc, char** argv) {
         else positional.push_back(arg);
     }
     if (format.empty()) return badArgs("--format is required");
-    if (format != "tum") return badArgs("unknown format " + format);
+    if (format != "tum" && format != "open3d") return badArgs("unknown format " + format);
     if (positional.size() != 2) return badArgs("expected IN_DIR and OUT_DIR");
 
     try {
-        const std::size_t frames = exportTum(positional[0], positional[1]);
+        const std::size_t frames = format == "tum" ? exportTum(positional[0], positional[1])
+                                                   : exportOpen3d(positional[0], positional[1]);
         std::printf("exported %zu frames to %s (%s)\n", frames, positional[1].c_str(), format.c_str());
     } catch (const std::exception& e) {
         std::fprintf(stderr, "kvs_export: %s\n", e.what());

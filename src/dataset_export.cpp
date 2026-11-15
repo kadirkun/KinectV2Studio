@@ -85,3 +85,28 @@ std::size_t exportTum(const std::string& recordingDir, const std::string& outDir
         throw ExportError("cannot write the index files in " + outDir);
     return reader.frameCount();
 }
+
+std::size_t exportOpen3d(const std::string& recordingDir, const std::string& outDir) {
+    const RecordingReader reader(recordingDir);
+    prepareOutDir(outDir, {"color", "depth"});
+    const std::string out = outDir + "/";
+
+    const auto& ir = reader.calibration().ir;
+    auto intrinsic = openText(out + "intrinsic.json");
+    intrinsic << std::setprecision(9)  // exact float round trip
+              << "{\n  \"width\": 512,\n  \"height\": 424,\n  \"intrinsic_matrix\": [" << ir.fx << ", 0, 0, 0, "
+              << ir.fy << ", 0, " << ir.cx << ", " << ir.cy << ", 1]\n}\n";
+    if (!intrinsic.flush()) throw ExportError("cannot write " + out + "intrinsic.json");
+
+    cv::Mat rgb, depth;
+    for (std::size_t i = 0; i < reader.frameCount(); ++i) {
+        const FrameSet frames = reader.load(i);
+        char name[24];
+        std::snprintf(name, sizeof name, "%06zu", i);
+        cv::cvtColor(frames.registered, rgb, cv::COLOR_BGRA2BGR);
+        frames.undistorted.convertTo(depth, CV_16U);  // mm, rounds
+        writeImage(out + "color/" + name + ".jpg", rgb);
+        writeImage(out + "depth/" + name + ".png", depth);
+    }
+    return reader.frameCount();
+}

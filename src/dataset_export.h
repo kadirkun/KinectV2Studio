@@ -14,3 +14,8 @@ struct ExportError : std::runtime_error {
 // intrinsics.txt (`width height fx fy cx cy`); <t> = seconds with 6 decimals. Returns the number of frames written.
 // Throws ExportError (out dir not empty, timestamps not increasing, write failure) or PlaybackError (bad recording).
 std::size_t exportTum(const std::string& recordingDir, const std::string& outDir);
+
+// Open3D/Redwood: color/<NNNNNN>.jpg, depth/<NNNNNN>.png (16-bit mm, depth_scale 1000), intrinsic.json in Open3D
+// PinholeCameraIntrinsic format (width, height, column-major intrinsic_matrix). Returns the number of frames written.
+// Throws ExportError (out dir not empty, write failure) or PlaybackError (bad recording).
+std::size_t exportOpen3d(const std::string& recordingDir, const std::string& outDir);

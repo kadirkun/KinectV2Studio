@@ -23,4 +23,8 @@ out="${TMPDIR:-/tmp}/export_cli_test_$$"
 expect 1 --format tum /nonexistent/recording "$out"
 "$exe" --format tum /nonexistent/recording "$out" 2>&1 | grep -q 'not a recording' || fail "no message for bad input"
 [ ! -e "$out" ] || fail "out dir created for bad input"
+expect 2 --format open3d onlyone
+expect 1 --format open3d /nonexistent/recording "$out"
+"$exe" --format open3d /nonexistent/recording "$out" 2>&1 | grep -q 'not a recording' || fail "no message for bad input (open3d)"
+[ ! -e "$out" ] || fail "out dir created for bad input (open3d)"
 echo "export_cli_test passed"
