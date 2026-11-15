@@ -145,3 +145,9 @@
 - Result: real ImGui hash, `nix build .#kinect-viewer` + `nix run . -- --help` + packaged viewer live run PASS (C5.1); fixed CUDA unfree predicate (licence-based, still CUDA-EULA only) broken by the iter-002 nixpkgs bump
 - Findings: none; manager-note dropped on done
 - Action: none
+
+## Iter 025 — 2026-11-15 17:41 — Phase 5 — KVS-18 — OK
+- Class: Standard — Estimate: 30 — Duration: 4
+- Result: README (73 lines: hardware, NixOS module, nix run, dev build) + docs/ usage, recording-format, export-formats, troubleshooting (382 lines total)
+- Findings: privacy check clean (no serial, paths or names)
+- Action: none
