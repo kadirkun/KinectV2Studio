@@ -5,3 +5,9 @@
 - Result: worker read context, entered worktree, then every state-changing Bash call (`loop.py worktree`, `loop.py todo KVS-01 active`) failed with "needs approval"
 - Findings: `loop.py` runs `claude -p` without permission flags and the project has no `.claude/settings.json`, so headless workers can't run git/loop.py/nix. No commits, todo unchanged, worktree clean
 - Action: stopped worker (SIGINT); escalated to user for a permission setup
+
+## Iter 002 — 2026-11-15 15:49 — Phase 1 — KVS-01 — FIXED
+- Class: Standard (L) — Estimate: 60 — Duration: 5
+- Result: CMake + ImGui shell + frame_convert ctest built and passing (5 step commits); blocked: GLFW "Failed to get EGL display" in nix develop
+- Findings: correct root cause (flake nixpkgs glibc 2.42 < host 2.44). Progress-file timestamps are invented (16:25 for a 15:54 finish). Kinect is plugged in now
+- Action: user-approved `nix flake update nixpkgs` on main (aa5ebc9, verified with Protonect); KVS-01 → pending with manager-note to merge main first

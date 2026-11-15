@@ -1,6 +1,8 @@
 # Prompt Notes
 
 ## Working Well
+- iter 002: worker isolated an environment failure by reproducing it with the upstream demo (Protonect) before blaming its own code, logged long commands to mem/logs, and blocked with fix options instead of hacking around it.
+- Step commits landed as intended (task file → proofs → 2 feat increments → blocker notes).
 
 ## Issues
 
@@ -18,3 +20,8 @@
 - Seen: 1 — iters 001
 - Observation: prompt says `.worktrees/{branch}`; loop.py creates `.worktrees/feature-kinect-viewer` (slashes → dashes).
 - Suggestion: say "the path `loop.py worktree N` prints" instead of `.worktrees/{branch}`.
+
+### prompt.md § Progress Reporting — invented timestamps
+- Seen: 1 — iters 002
+- Observation: the worker wrote clock times (16:10, 16:20, 16:25) that were ~30 min ahead of real time; the iteration ended 15:54. It never ran `date`.
+- Suggestion: "Get times from `date +%H:%M`; never estimate them."
