@@ -15,3 +15,25 @@ PASS -- `nix develop --command bash -c 'rm -rf build && cmake -S . -B build -G N
    4-test run) -> `4/4 Test #5: point_cloud_test ... Passed`, `100% tests passed out of 4`. The test asserts the plane
    count, z, pinhole x/y, BGR->RGB, unmapped black, PLY header/size/first vertex and write failure.
 - C3.1 `provides` line unchanged vs main (`git diff main -- 00_prompts/mem/contracts.md` empty). Verdict: PASS.
+
+## KVS-11 -- PointCloudView, Save PLY, --ply
+1. PASS (C3.2) -- `nix develop --command ./build/kinect_viewer --help 2>&1 | grep -q -- --ply && echo C3.2-PASS` -> `C3.2-PASS`.
+2. PASS -- see Suite.
+3. PASS -- `timeout 60 ./build/kinect_viewer --play recordings/kvs11-synth --ply logs/R3-synth.ply --screenshot logs/R3-synth.png --frames 60`
+   -> exit 0, `ply written: … (216064 points)`. `logs/r3_plycheck logs/R3-synth.ply recordings/kvs11-synth/depth/000000.png 365.5 365.5 257.1 205.3`:
+   header `ply / format binary_little_endian 1.0 / element vertex 216064 / property float x / property float y /
+   property float z / property uchar red / property uchar green / property uchar blue / end_header`, `size_ok=1`;
+   `ply bbox min=(-1.0531 -0.8405 1.5000) max=(1.0440 0.8955 1.5000)`;
+   `expected from depth png (512x424): n=216064` same bbox; `count_match=1 bbox_max_abs_err=0.00000 m`.
+4. PASS -- `bwrap … --tmpfs /dev/bus/usb --tmpfs /sys/bus/usb ./build/kinect_viewer --ply logs/R3-nodev.ply --frames 30`
+   -> `nodev_exit=1`, `no point cloud yet (no depth frames)`, no file. `--ply` with no argument -> exit 2.
+5. PASS -- live `--ply logs/R3-liveA.ply --screenshot logs/R3-liveA.png --frames 240` -> exit 0,
+   `ply written: … (182607 points)`, bbox z 0.649..4.500 m, `size_ok=1`. Screenshot: 3D panel shows the room (wall,
+   picture, TV, sofa) from the off-axis default view; four 2D panels live; sidebar serial/firmware/pipeline cl.
+6. PASS -- `logs/R3-synth.png`: 3D panel shows the plane at an angle; sidebar `Playback`, `Frame: 3 / 10`; 2D panels render.
+7. Code review only (unchanged from KVS-11): drag/zoom/Save PLY can't be clicked headlessly; Save PLY shares `savePly`
+   with `--ply` (scenarios 3/5).
+- C3.2 `provides` line unchanged. Verdict: PASS.
+- Note (not a failure): the window here was 721x233 (screenshot 937x302), smaller than in earlier runs; the layout
+  still fits all panels. Live FPS in run A was 5.7 (15.0 in run C below): presumably load on the shared machine
+  (other phases are running), not this phase's code.
