@@ -73,3 +73,9 @@
 - Result: recording.md (82 lines) covers format v1, Calibration, Recorder, RecordingPlayer; viewer.md links it; Spec Index updated
 - Findings: none
 - Action: none
+
+## Iter 013 — 2026-11-15 17:02 — Phase 2 — KVS-R2 — OK
+- Class: Review — Estimate: 45 — Duration: 6
+- Result: C2.1–C2.4 PASS, KVS-05..09 re-verified live (5 s recording, playback loop, IR readable), merged a4b01fb, worktree/branch removed
+- Findings: review notes landed as one commit for all tasks instead of one per task (prompt note)
+- Action: none; phases 3 and 4 now runnable in parallel
