@@ -23,7 +23,7 @@ public:
 private:
     struct Camera {
         float yaw = 0.35f, pitch = 0.17f;  // radians; slightly off-axis so depth is visible at a glance
-        float distance = 2.0f;             // metres from target
+        float distance = 3.0f;             // metres from target: eye ~1 m behind the sensor, whole room in view
         float targetX = 0.0f, targetY = 0.0f, targetZ = -2.0f;  // display coords (y up, -z forward)
     };
 
