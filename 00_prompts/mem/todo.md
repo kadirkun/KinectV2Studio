@@ -2,7 +2,7 @@
 # Todo
 
 ## Phase 1 -- Kinect Viewer {branch: feature/kinect-viewer} {skills: kinect-run}
-- [ ] [KVS-01] App shell: root CMakeLists.txt (C++17, Ninja, FetchContent Dear ImGui pinned tag, links GLFW/OpenGL/OpenCV/libfreenect2), GLFW+ImGui window with Colour/Depth/IR/Registered panels and a sidebar, `frame_convert` (depth→colormap RGBA, IR→greyscale, depth-at-pixel) with an assert-based ctest, "No Kinect v2 detected" state, `--screenshot FILE --frames N` flag {size: L}
+- [~] [KVS-01] App shell: root CMakeLists.txt (C++17, Ninja, FetchContent Dear ImGui pinned tag, links GLFW/OpenGL/OpenCV/libfreenect2), GLFW+ImGui window with Colour/Depth/IR/Registered panels and a sidebar, `frame_convert` (depth→colormap RGBA, IR→greyscale, depth-at-pixel) with an assert-based ctest, "No Kinect v2 detected" state, `--screenshot FILE --frames N` flag {size: L}
 - [ ] [KVS-02] Capture: `KinectDevice` on its own thread (libfreenect2, `--pipeline cpu|gl|cl|cuda`, default CL→CPU fallback) publishing latest colour/depth/IR frames; panels show live frames; sidebar shows serial, firmware, pipeline in use and per-stream FPS; clean shutdown on window close {size: M} {depends: KVS-01}
 - [ ] [KVS-03] Registered colour+depth panel via libfreenect2 `Registration::apply`, and hover readout over the depth panel showing x, y and depth in mm (0 = invalid shown as "—") {size: M} {depends: KVS-02}
 - [ ] [KVS-04] Spec: create mem/specs/viewer.md (build/run commands, file layout, threading model, CLI flags, conversions) and list it in memory.md Spec Index {size: S} {depends: KVS-03}
