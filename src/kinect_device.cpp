@@ -119,6 +119,12 @@ Calibration KinectDevice::calibration() const {
     return calibration_;
 }
 
+void KinectDevice::setDepthConfig(const DepthConfig& config) {
+    std::lock_guard<std::mutex> lock(mutex_);
+    pendingConfig_ = config;
+    configPending_ = true;
+}
+
 void KinectDevice::setError(const std::string& message) {
     std::lock_guard<std::mutex> lock(mutex_);
     info_.status = DeviceInfo::Status::Error;
@@ -160,6 +166,23 @@ void KinectDevice::run() {
     FpsCounter colourFps, depthFps, irFps;
     libfreenect2::FrameMap frames;
     while (!stop_) {
+        DepthConfig config;
+        bool reconfigure = false;
+        {
+            std::lock_guard<std::mutex> lock(mutex_);
+            std::swap(reconfigure, configPending_);
+            config = pendingConfig_;
+        }
+        if (reconfigure) {  // see setDepthConfig: only safe while the pipeline is stopped
+            device_->stop();
+            started_ = false;
+            device_->setConfiguration(config);
+            if (!device_->start()) {
+                setError("failed to restart streaming after changing depth settings");
+                return;
+            }
+            started_ = true;
+        }
         if (!listener_.waitForNewFrame(frames, kWaitMs)) continue;
         const libfreenect2::Frame* colour = frames[libfreenect2::Frame::Color];
         const libfreenect2::Frame* depth = frames[libfreenect2::Frame::Depth];

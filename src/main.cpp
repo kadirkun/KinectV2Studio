@@ -33,17 +33,20 @@ struct Options {
     std::string record;  // --record DIR: record from the first frame set; empty = off
     std::string play;    // --play DIR: play a recording instead of the sensor; empty = live
     std::string ply;     // --ply FILE: write the point cloud after N frames and exit; empty = off
+    DepthConfig depth;   // live depth settings; --depth-range sets min/max
+    bool depthRange = false;
 };
 
 void printUsage() {
     std::fprintf(stderr,
-                 "usage: kinect_viewer [--pipeline cpu|gl|cl|cuda] [--screenshot FILE.png] [--ply FILE.ply] [--frames N] [--hover X Y] [--record DIR | --play DIR]\n"
+                 "usage: kinect_viewer [--pipeline cpu|gl|cl|cuda] [--screenshot FILE.png] [--ply FILE.ply] [--frames N] [--hover X Y] [--depth-range MIN MAX] [--record DIR | --play DIR]\n"
                  "  --pipeline P       depth pipeline (default: cl if an OpenCL platform exists, else cpu)\n"
                  "  --screenshot FILE  render N frames, save the window to FILE, exit\n"
                  "  --ply FILE         render N frames, write the current point cloud to FILE (binary PLY), exit\n"
                  "  --frames N         frames to render before --screenshot / --ply (default 60)\n"
                  "  --hover X Y        hold the mouse at window (not framebuffer) coordinates X Y (checks the depth readout)\n"
-                 "  --record DIR       record from launch into DIR (recording format v1) until the app exits\n"
+                 "  --depth-range MIN MAX  live depth clipping in metres, 0.1 <= MIN < MAX <= 8 (default 0.5 4.5; sidebar adjusts it)\n"
+                 "  --record DIR     record from launch into DIR (recording format v1) until the app exits\n"
                  "  --play DIR         play the recording in DIR (looping) instead of the sensor\n");
 }
 
@@ -69,6 +72,12 @@ bool parseArgs(int argc, char** argv, Options& opt) {
         } else if (std::strcmp(argv[i], "--hover") == 0 && i + 2 < argc) {
             if (!parseCoord(argv[++i], opt.hoverX) || !parseCoord(argv[++i], opt.hoverY)) return false;
             opt.hover = true;
+        } else if (std::strcmp(argv[i], "--depth-range") == 0 && i + 2 < argc) {
+            float& lo = opt.depth.MinDepth;
+            float& hi = opt.depth.MaxDepth;
+            if (!parseCoord(argv[++i], lo) || !parseCoord(argv[++i], hi)) return false;
+            if (lo < kDepthLimitMinM || hi > kDepthLimitMaxM || lo >= hi) return false;
+            opt.depthRange = true;
         } else if (std::strcmp(argv[i], "--record") == 0 && hasValue) {
             opt.record = argv[++i];
         } else if (std::strcmp(argv[i], "--play") == 0 && hasValue) {
@@ -79,6 +88,7 @@ bool parseArgs(int argc, char** argv, Options& opt) {
             return false;
         }
     }
+    if (opt.depthRange && !opt.play.empty()) return false;  // depth settings apply to the live sensor only
     return opt.record.empty() || opt.play.empty();  // recording a playback would loop its timestamps
 }
 
@@ -177,7 +187,10 @@ int main(int argc, char** argv) {
     // Before the window: the gl pipeline creates its own GLFW window (main thread only) and may change
     // window hints and the current context. Destroyed after ImGui, before glfwTerminate.
     std::unique_ptr<KinectDevice> device;
-    if (!player) device = std::make_unique<KinectDevice>(opt.pipeline);
+    if (!player) {
+        device = std::make_unique<KinectDevice>(opt.pipeline);
+        if (opt.depthRange) device->setDepthConfig(opt.depth);  // applied once streaming starts
+    }
     const FrameSource& source = player ? static_cast<const FrameSource&>(*player) : *device;
     glfwDefaultWindowHints();
     glfwWindowHint(GLFW_CONTEXT_VERSION_MAJOR, 3);
@@ -237,7 +250,9 @@ int main(int argc, char** argv) {
             recording.written = recorder->written();
             recording.dropped = recorder->dropped();
         }
-        if (ui.draw(source.info(), recording)) {
+        const UiActions actions = ui.draw(source.info(), recording, device ? &opt.depth : nullptr);
+        if (actions.depthConfigChanged) device->setDepthConfig(opt.depth);
+        if (actions.recordClicked) {
             if (recorder) {
                 recorder.reset();  // drains the queue, finalises recording.json
             } else {
