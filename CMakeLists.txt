@@ -38,8 +38,8 @@ target_include_directories(frame_convert PUBLIC src)
 target_link_libraries(frame_convert PUBLIC opencv_core opencv_imgproc)
 target_compile_options(frame_convert PRIVATE -Wall -Wextra)
 
-add_executable(kinect_viewer src/main.cpp src/viewer_ui.cpp)
-target_link_libraries(kinect_viewer PRIVATE frame_convert imgui opencv_imgcodecs PkgConfig::FREENECT2)
+add_executable(kinect_viewer src/main.cpp src/kinect_device.cpp src/viewer_ui.cpp)
+target_link_libraries(kinect_viewer PRIVATE frame_convert imgui opencv_imgcodecs PkgConfig::FREENECT2 ${CMAKE_DL_LIBS})
 target_compile_options(kinect_viewer PRIVATE -Wall -Wextra)
 
 add_executable(frame_convert_test tests/frame_convert_test.cpp)

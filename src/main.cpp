@@ -1,11 +1,11 @@
 // kinect_viewer entry point: CLI flags, GLFW window, ImGui frame loop, --screenshot check mode.
+#include "kinect_device.h"
 #include "viewer_ui.h"
 
 #include <GLFW/glfw3.h>
 #include <imgui.h>
 #include <imgui_impl_glfw.h>
 #include <imgui_impl_opengl3.h>
-#include <libfreenect2/libfreenect2.hpp>
 #include <opencv2/core.hpp>
 #include <opencv2/imgcodecs.hpp>
 #include <opencv2/imgproc.hpp>
@@ -20,11 +20,13 @@ namespace {
 struct Options {
     std::string screenshot;  // empty = interactive
     int frames = 60;
+    Pipeline pipeline = Pipeline::Auto;
 };
 
 void printUsage() {
     std::fprintf(stderr,
-                 "usage: kinect_viewer [--screenshot FILE.png [--frames N]]\n"
+                 "usage: kinect_viewer [--pipeline cpu|gl|cl|cuda] [--screenshot FILE.png [--frames N]]\n"
+                 "  --pipeline P       depth pipeline (default: cl if an OpenCL platform exists, else cpu)\n"
                  "  --screenshot FILE  render N frames, save the window to FILE, exit\n"
                  "  --frames N         frames to render before the screenshot (default 60)\n");
 }
@@ -40,6 +42,8 @@ bool parseArgs(int argc, char** argv, Options& opt) {
             const long n = std::strtol(argv[++i], &end, 10);
             if (*end != '\0' || n < 1 || n > 100000) return false;
             opt.frames = static_cast<int>(n);
+        } else if (std::strcmp(argv[i], "--pipeline") == 0 && hasValue) {
+            if (!parsePipeline(argv[++i], opt.pipeline)) return false;
         } else {
             return false;
         }
@@ -89,15 +93,13 @@ int main(int argc, char** argv) {
         return 2;
     }
 
-    ViewerState state;
-    {
-        libfreenect2::Freenect2 freenect2;
-        state.deviceFound = freenect2.enumerateDevices() > 0;
-    }
-
     glfwSetErrorCallback([](int code, const char* msg) { std::fprintf(stderr, "GLFW error %d: %s\n", code, msg); });
     GlfwSession glfw;
     if (!glfw.ok) return 1;
+    // Before the window: the gl pipeline creates its own GLFW window (main thread only) and may change
+    // window hints and the current context. Destroyed after ImGui, before glfwTerminate.
+    KinectDevice device(opt.pipeline);
+    glfwDefaultWindowHints();
     glfwWindowHint(GLFW_CONTEXT_VERSION_MAJOR, 3);
     glfwWindowHint(GLFW_CONTEXT_VERSION_MINOR, 3);
     glfwWindowHint(GLFW_OPENGL_PROFILE, GLFW_OPENGL_CORE_PROFILE);
@@ -110,13 +112,16 @@ int main(int argc, char** argv) {
     glfwSwapInterval(1);
 
     ImGuiSession imgui(window);
+    ViewerUi ui;  // owns GL textures: destroyed while the context is still alive
+    FrameSet frames;
     int frame = 0;
     while (!glfwWindowShouldClose(window)) {
         glfwPollEvents();
         ImGui_ImplOpenGL3_NewFrame();
         ImGui_ImplGlfw_NewFrame();
         ImGui::NewFrame();
-        drawViewer(state);
+        if (device.latestFrames(frames)) ui.update(frames);
+        ui.draw(device.info());
         ImGui::Render();
 
         int width = 0, height = 0;
