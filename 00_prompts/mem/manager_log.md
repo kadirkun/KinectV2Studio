@@ -29,3 +29,9 @@
 - Result: Registration::apply panel + depth hover readout (+ --hover X Y test flag); 6 scenarios PASS on real sensor, 29.9 FPS all streams
 - Findings: branch 2 commits unpushed (worker started before origin was added); progress file lagged again; IR dark by plan wording (linear 0–65535), not a defect
 - Action: pushed phase branch as-is
+
+## Iter 006 — 2026-11-15 16:27 — Phase 1 — KVS-04 — OK
+- Class: Trivial — Estimate: 10 — Duration: 1
+- Result: mem/specs/viewer.md (63 lines: build/run, CLI flags, KinectDevice threading, frame_convert) + Spec Index entry, one commit, pushed
+- Findings: none (IR panel uses maxValue 20000, not 65535)
+- Action: none
