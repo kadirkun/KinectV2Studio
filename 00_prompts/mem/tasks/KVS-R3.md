@@ -37,3 +37,19 @@ PASS -- `nix develop --command bash -c 'rm -rf build && cmake -S . -B build -G N
 - Note (not a failure): the window here was 721x233 (screenshot 937x302), smaller than in earlier runs; the layout
   still fits all panels. Live FPS in run A was 5.7 (15.0 in run C below): presumably load on the shared machine
   (other phases are running), not this phase's code.
+
+## KVS-12 -- Depth filter settings
+1. PASS -- see Suite.
+2. PASS -- `./build/kinect_viewer --depth-range 2 1` / `--depth-range 0 9` / `--depth-range 1 2 --play /tmp/x` /
+   `--depth-range 1` -> `exit=2` each.
+3. PASS (live cropping) -- A = default run above (`182607` points, z `0.649..4.500`);
+   B = `timeout 60 ./build/kinect_viewer --depth-range 0.5 1.5 --ply logs/R3-liveB.ply --screenshot logs/R3-liveB.png --frames 240`
+   -> exit 0, `ply written: … (4375 points)`, bbox z `0.647..1.500`, `size_ok=1`. Fewer points, max z <= 1.5 m.
+   B screenshot: depth/registered/3D show only the near object; sliders 0.50/1.50.
+4. PASS -- B log: `stopping...` -> `started` (restart applies the range), `ply written`; the only `[Error]` line is the
+   expected vaInitialize. B's sidebar showed FPS 0.0 at frame 240: the FpsCounter's first 1 s window after the
+   restart (OpenCL program rebuild). C = `--depth-range 1 3 --screenshot logs/R3-liveC.png --frames 900` -> exit 0,
+   Colour/Depth/IR FPS 15.0 after the restart; the cloud shows the room cropped to 1-3 m (back wall/TV gone vs A).
+5. PASS -- A/B/C screenshots show "Depth filter" with Min (m)/Max (m) above the fold; `logs/R3-synth.png` (`--play`)
+   shows Playback info and no Depth filter section.
+- Verdict: PASS. Slider dragging not checked headlessly (same `setDepthConfig` path as `--depth-range`).
