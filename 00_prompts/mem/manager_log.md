@@ -127,3 +127,9 @@
 - Result: point-cloud.md (60 lines) created, viewer.md updated (3D panel, filters, --ply, --depth-range), Spec Index entry; pushed
 - Findings: none
 - Action: none
+
+## Iter 022 — 2026-11-15 17:27 — Phase 3 — KVS-R3 — OK
+- Class: Review — Estimate: 45 — Duration: 5
+- Result: C3.1/C3.2 PASS, KVS-10..13 re-verified live + synthetic, merged main (Phase 4) into branch: additive conflicts in CMakeLists.txt/memory.md resolved, 7/7 ctests after merge; merged 628c1a9
+- Findings: none (per-task review commits this time)
+- Action: none; Phase 5 runnable
