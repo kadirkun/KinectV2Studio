@@ -146,6 +146,10 @@ void KinectDevice::run() {
         info_.serial = device_->getSerialNumber();
         info_.firmware = device_->getFirmwareVersion();
     }
+    // Camera params are read from the device during start(), so build this afterwards.
+    registration_ = std::make_unique<libfreenect2::Registration>(device_->getIrCameraParams(),
+                                                                 device_->getColorCameraParams());
+    libfreenect2::Frame undistorted(512, 424, 4), registered(512, 424, 4);
 
     FpsCounter colourFps, depthFps, irFps;
     libfreenect2::FrameMap frames;
@@ -159,6 +163,8 @@ void KinectDevice::run() {
         set.colourIsBgr = colour->format != libfreenect2::Frame::RGBX;
         set.depth = copyFrame(*depth, CV_32FC1);
         set.ir = copyFrame(*ir, CV_32FC1);
+        registration_->apply(colour, depth, &undistorted, &registered);
+        set.registered = copyFrame(registered, CV_8UC4);
         colourFps.frame(colour->sequence);
         depthFps.frame(depth->sequence);
         irFps.frame(ir->sequence);

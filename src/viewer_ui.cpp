@@ -79,19 +79,53 @@ void drawImage(const StreamTexture& tex) {
     ImGui::Image(static_cast<ImTextureID>(tex.id()), size);
 }
 
-// tex == nullptr: the stream isn't available yet (Registered is KVS-03).
-void drawPanel(const char* title, const StreamTexture* tex, const DeviceInfo& info, ImVec2 pos, ImVec2 size) {
+// ponytail: ImGui's embedded fonts have no U+2014 glyph (it renders as "?"), so a trailing em dash
+// is drawn as a line. Upgrade path: load a TTF with that glyph and use TextUnformatted directly.
+void textWithEmDash(const std::string& text) {
+    static const std::string kEmDash = "—";
+    const std::size_t at = text.find(kEmDash);
+    if (at == std::string::npos) {
+        ImGui::TextUnformatted(text.c_str());
+        return;
+    }
+    ImGui::TextUnformatted(text.substr(0, at).c_str());
+    ImGui::SameLine(0.0f, 0.0f);
+    const ImVec2 size(ImGui::CalcTextSize("M").x * 1.5f, ImGui::GetTextLineHeight());
+    const ImVec2 pos = ImGui::GetCursorScreenPos();
+    const float y = pos.y + size.y * 0.55f;
+    ImGui::GetWindowDrawList()->AddLine(ImVec2(pos.x, y), ImVec2(pos.x + size.x, y),
+                                        ImGui::GetColorU32(ImGuiCol_Text), 1.0f);
+    ImGui::Dummy(size);
+}
+
+// Tooltip with the depth (mm) of the pixel under the cursor, if the last drawn item is hovered.
+void drawDepthReadout(const cv::Mat& depthMm) {
+    if (depthMm.empty() || !ImGui::IsItemHovered()) return;
+    const ImVec2 min = ImGui::GetItemRectMin();
+    const ImVec2 size = ImGui::GetItemRectSize();
+    const ImVec2 mouse = ImGui::GetIO().MousePos;
+    const int x = std::min(static_cast<int>((mouse.x - min.x) * depthMm.cols / size.x), depthMm.cols - 1);
+    const int y = std::min(static_cast<int>((mouse.y - min.y) * depthMm.rows / size.y), depthMm.rows - 1);
+    ImGui::BeginTooltip();
+    textWithEmDash(frame_convert::depthReadout(x, y, frame_convert::depthAt(depthMm, x, y)));
+    ImGui::EndTooltip();
+}
+
+// depthMm: non-empty only for the Depth panel, enables the hover readout.
+void drawPanel(const char* title, const StreamTexture& tex, const cv::Mat& depthMm, const DeviceInfo& info,
+               ImVec2 pos, ImVec2 size) {
     ImGui::SetNextWindowPos(pos);
     ImGui::SetNextWindowSize(size);
     ImGui::Begin(title, nullptr, kFixed);
-    if (tex && tex->width() > 0) {
-        drawImage(*tex);
+    if (tex.width() > 0) {
+        drawImage(tex);
+        drawDepthReadout(depthMm);
     } else if (info.status == Status::NoDevice) {
         drawCentredText(kNoDevice, true);
     } else if (info.status == Status::Error) {
         drawCentredText("No stream (see sidebar)", true);
     } else {
-        drawCentredText(tex ? "Waiting for frames..." : "Not available yet", false);
+        drawCentredText("Waiting for frames...", false);
     }
     ImGui::End();
 }
@@ -125,8 +159,10 @@ void ViewerUi::update(const FrameSet& frames) {
     if (frames.id == shownId_ || frames.id == 0) return;
     shownId_ = frames.id;
     colour_.upload(frames.colour, frames.colourIsBgr);
+    depthMm_ = frames.depth;  // shared buffer, never written after publishing
     depth_.upload(frame_convert::depthToRgba(frames.depth, kDepthMinMm, kDepthMaxMm));
     ir_.upload(frame_convert::irToRgba(frames.ir, kIrMax));
+    registered_.upload(frames.registered, frames.colourIsBgr);
 }
 
 void ViewerUi::draw(const DeviceInfo& info) const {
@@ -137,9 +173,10 @@ void ViewerUi::draw(const DeviceInfo& info) const {
     const float w = (display.x - kSidebarWidth) * 0.5f;
     const float h = display.y * 0.5f;
     const char* titles[4] = {"Colour", "Depth", "IR", "Registered"};
-    const StreamTexture* textures[4] = {&colour_, &depth_, &ir_, nullptr};
+    const StreamTexture* textures[4] = {&colour_, &depth_, &ir_, &registered_};
+    const cv::Mat none;
     for (int i = 0; i < 4; ++i) {
         const ImVec2 pos(kSidebarWidth + (i % 2) * w, (i / 2) * h);
-        drawPanel(titles[i], textures[i], info, pos, ImVec2(w, h));
+        drawPanel(titles[i], *textures[i], textures[i] == &depth_ ? depthMm_ : none, info, pos, ImVec2(w, h));
     }
 }

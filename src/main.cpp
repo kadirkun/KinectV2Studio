@@ -21,14 +21,23 @@ struct Options {
     std::string screenshot;  // empty = interactive
     int frames = 60;
     Pipeline pipeline = Pipeline::Auto;
+    bool hover = false;  // --hover: fixed mouse position fed to ImGui every frame
+    float hoverX = 0.0f, hoverY = 0.0f;
 };
 
 void printUsage() {
     std::fprintf(stderr,
-                 "usage: kinect_viewer [--pipeline cpu|gl|cl|cuda] [--screenshot FILE.png [--frames N]]\n"
+                 "usage: kinect_viewer [--pipeline cpu|gl|cl|cuda] [--screenshot FILE.png [--frames N]] [--hover X Y]\n"
                  "  --pipeline P       depth pipeline (default: cl if an OpenCL platform exists, else cpu)\n"
                  "  --screenshot FILE  render N frames, save the window to FILE, exit\n"
-                 "  --frames N         frames to render before the screenshot (default 60)\n");
+                 "  --frames N         frames to render before the screenshot (default 60)\n"
+                 "  --hover X Y        hold the mouse at window (not framebuffer) coordinates X Y (checks the depth readout)\n");
+}
+
+bool parseCoord(const char* text, float& out) {
+    char* end = nullptr;
+    out = std::strtof(text, &end);
+    return end != text && *end == '\0' && out >= 0.0f && out < 100000.0f;
 }
 
 // Returns false on invalid arguments.
@@ -44,6 +53,9 @@ bool parseArgs(int argc, char** argv, Options& opt) {
             opt.frames = static_cast<int>(n);
         } else if (std::strcmp(argv[i], "--pipeline") == 0 && hasValue) {
             if (!parsePipeline(argv[++i], opt.pipeline)) return false;
+        } else if (std::strcmp(argv[i], "--hover") == 0 && i + 2 < argc) {
+            if (!parseCoord(argv[++i], opt.hoverX) || !parseCoord(argv[++i], opt.hoverY)) return false;
+            opt.hover = true;
         } else {
             return false;
         }
@@ -119,6 +131,7 @@ int main(int argc, char** argv) {
         glfwPollEvents();
         ImGui_ImplOpenGL3_NewFrame();
         ImGui_ImplGlfw_NewFrame();
+        if (opt.hover) ImGui::GetIO().AddMousePosEvent(opt.hoverX, opt.hoverY);
         ImGui::NewFrame();
         if (device.latestFrames(frames)) ui.update(frames);
         ui.draw(device.info());
@@ -136,7 +149,10 @@ int main(int argc, char** argv) {
                 std::fprintf(stderr, "failed to write screenshot %s\n", opt.screenshot.c_str());
                 return 1;
             }
-            std::printf("screenshot written: %s (%dx%d)\n", opt.screenshot.c_str(), width, height);
+            int windowWidth = 0, windowHeight = 0;  // --hover coordinates are in this space
+            glfwGetWindowSize(window, &windowWidth, &windowHeight);
+            std::printf("screenshot written: %s (%dx%d, window %dx%d)\n", opt.screenshot.c_str(), width, height,
+                        windowWidth, windowHeight);
             return 0;
         }
         glfwSwapBuffers(window);

@@ -2,6 +2,8 @@
 
 #include <opencv2/imgproc.hpp>
 
+#include <cstdio>
+
 namespace frame_convert {
 
 cv::Mat depthToRgba(const cv::Mat& depth, float minMm, float maxMm) {
@@ -33,6 +35,16 @@ float depthAt(const cv::Mat& depth, int x, int y) {
     CV_Assert(depth.type() == CV_32FC1);
     if (x < 0 || y < 0 || x >= depth.cols || y >= depth.rows) return 0.0f;
     return depth.at<float>(y, x);
+}
+
+std::string depthReadout(int x, int y, float mm) {
+    char buf[64];
+    if (mm > 0.0f) {
+        std::snprintf(buf, sizeof buf, "%d, %d: %.0f mm", x, y, mm);
+    } else {
+        std::snprintf(buf, sizeof buf, "%d, %d: —", x, y);
+    }
+    return buf;
 }
 
 }  // namespace frame_convert

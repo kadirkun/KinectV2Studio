@@ -31,5 +31,6 @@ public:
 
 private:
     std::uint64_t shownId_ = 0;
-    StreamTexture colour_, depth_, ir_;
+    StreamTexture colour_, depth_, ir_, registered_;
+    cv::Mat depthMm_;  // depth frame shown in the Depth panel, for the hover readout
 };

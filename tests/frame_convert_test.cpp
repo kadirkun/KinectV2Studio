@@ -5,6 +5,7 @@
 #include <cstdio>
 
 using frame_convert::depthAt;
+using frame_convert::depthReadout;
 using frame_convert::depthToRgba;
 using frame_convert::irToRgba;
 
@@ -37,6 +38,10 @@ int main() {
     assert(depthAt(depth, -1, 0) == 0.0f);
     assert(depthAt(depth, 5, 0) == 0.0f);
     assert(depthAt(depth, 0, 1) == 0.0f);
+
+    // Hover readout label.
+    assert(depthReadout(12, 345, 1234.4f) == "12, 345: 1234 mm");
+    assert(depthReadout(0, 0, 0.0f) == "0, 0: —");
 
     std::puts("frame_convert_test: OK");
     return 0;

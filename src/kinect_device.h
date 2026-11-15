@@ -4,6 +4,7 @@
 
 #include <libfreenect2/frame_listener_impl.h>
 #include <libfreenect2/libfreenect2.hpp>
+#include <libfreenect2/registration.h>
 #include <opencv2/core.hpp>
 
 #include <atomic>
@@ -39,6 +40,7 @@ struct FrameSet {
     bool colourIsBgr = true;
     cv::Mat depth;            // CV_32FC1, 512x424, mm, 0 = invalid
     cv::Mat ir;               // CV_32FC1, 512x424, 0..65535
+    cv::Mat registered;       // CV_8UC4, 512x424, colour mapped onto depth (same order as colour), 0 = unmapped
 };
 
 class KinectDevice {
@@ -74,6 +76,7 @@ private:
     std::string pipelineName_;
     std::unique_ptr<libfreenect2::Freenect2Device> device_;
     libfreenect2::SyncMultiFrameListener listener_;
+    std::unique_ptr<libfreenect2::Registration> registration_;  // capture thread only, built after start()
     bool started_ = false;  // touched by the capture thread, read after join
 
     mutable std::mutex mutex_;  // guards info_ and frames_

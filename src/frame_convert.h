@@ -4,6 +4,8 @@
 
 #include <opencv2/core.hpp>
 
+#include <string>
+
 namespace frame_convert {
 
 // depth: CV_32FC1 in mm (libfreenect2 Frame::Depth). Values in [minMm, maxMm]
@@ -17,5 +19,8 @@ cv::Mat irToRgba(const cv::Mat& ir, float maxValue);
 
 // Depth in mm at (x, y) of a CV_32FC1 depth frame; 0 if out of bounds.
 float depthAt(const cv::Mat& depth, int x, int y);
+
+// Hover readout label: "x, y: 1234 mm", or "x, y: —" for 0 (invalid). UTF-8.
+std::string depthReadout(int x, int y, float mm);
 
 }  // namespace frame_convert
