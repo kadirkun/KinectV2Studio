@@ -61,3 +61,9 @@
 - Result: RecordingPlayer (FrameSource over format v1) + playback_test, --play DIR, sidebar Playback index/total; C2.2 + C2.4 checks PASS, 4/4 ctests
 - Findings: none (a real recording sits in the worktree's gitignored recordings/; may block a non-force worktree remove at merge)
 - Action: none
+
+## Iter 011 — 2026-11-15 16:57 — Phase 2 — KVS-08 — OK
+- Class: Standard (S) — Estimate: 10 — Duration: 3
+- Result: IR scaling max 4500 + gamma 0.5 with test; live screenshot readable (checked by manager), 30.1 FPS
+- Findings: none
+- Action: none
