@@ -3,13 +3,17 @@
 ## Current State
 `Recorder` writes frame sets to a directory in recording format v1 on its own writer thread. The UI thread pushes
 each new `FrameSet`; a full queue (capacity 16) drops the frame and counts it, so the UI never blocks. Calibration and
-device info are written up front; the destructor drains the queue and finalises `recording.json`. Playback
-(`RecordingPlayer`, KVS-07) is not built yet.
+device info are written up front; the destructor drains the queue and finalises `recording.json`.
+`RecordingPlayer` is the reader: a `FrameSource` that decodes frames on its own thread, recomputes undistorted depth
+and registered colour from `calibration.json`, publishes each at its recorded timestamp and loops.
 
 ## Key Files
 - `src/recorder.{h,cpp}` -- `Recorder`, `RecorderError`; static lib `recorder` (no GL, no device)
+- `src/recording_player.{h,cpp}` -- `RecordingPlayer`, `PlaybackError`; static lib `recording_player` (no GL, no device)
 - `src/calibration.{h,cpp}` -- `calibration.json` read/write (see viewer.md)
 - `tests/recorder_test.cpp` -- synthetic 5-frame recording, checks layout and pixel values
+- `tests/playback_test.cpp` -- records 5 synthetic frames 100 ms apart with `Recorder`, plays them: order, values,
+  recomputed undistorted/registered, timing (~400 ms for frames 0..4), loop, FPS, rejected bad dirs
 
 ## Interfaces
 Format v1 (`DIR/`):
@@ -33,6 +37,16 @@ ir/NNNNNN.png     512x424 16-bit, raw IR clamped 0..65535
 - `~Recorder()` -- writes all queued frames, rewrites recording.json with the final count, prints
   `recording finished: DIR (N frames, D dropped)` to stdout.
 
+`RecordingPlayer` (recording_player.h), implements `FrameSource`:
+- `explicit RecordingPlayer(dir)` -- reads recording.json (`version` must be int 1), calibration.json, frames.csv
+  (exact header, >= 1 row, numeric timestamp, three paths); throws `PlaybackError` otherwise; starts the thread.
+- `info()` -- Streaming, `playback = true`, `recording = dir`, `frameIndex` (0-based row shown), `frameCount`,
+  serial/firmware/pipeline from recording.json, playback FPS (1 s window) in all three fps fields; Error + message
+  if a frame file can't be decoded (playback stops).
+- `latestFrames(out)` -- same semantics as `KinectDevice`. `calibration()` -- from calibration.json.
+- Published `FrameSet`: colour CV_8UC4 BGRA (`colourIsBgr` true, alpha 255), depth/IR CV_32FC1 from the 16-bit
+  PNGs, `undistorted`/`registered` from `Registration::apply`, `timestampMs` as recorded, fresh `id` per publish.
+
 ## Conventions
 - Frame files are written before their csv row; the csv is flushed per row, so a crash leaves a consistent prefix
   (recording.json then still says frames 0: trust frames.csv).
@@ -42,9 +56,15 @@ ir/NNNNNN.png     512x424 16-bit, raw IR clamped 0..65535
 - Live: a single writer keeps up with 30 fps (JPEG q95 + two PNGs); ~0.9 MB per frame set (~28 MB/s).
 - Queue memory: each queued FrameSet holds ~12 MB of Mats (colour RGBX 8 MB) -> capacity 16 = ~200 MB worst case.
 - FileStorage has no 64-bit ints, so `frames` is an int (2^31 frames ~ 2 years at 30 fps).
+- Playback timing: frame i is due at `start + (ts[i] - ts[0])` on the steady clock; after the last frame `start`
+  advances by the recording length + 33 ms, so frame 0 follows one frame later. A timestamp below ts[0] plays at
+  once; more than 1 s behind (stalled decode) resyncs `start` instead of rushing. Decoding happens before the wait;
+  the wait is a condition variable on `stop_`, so the destructor returns within one decode (~20 ms).
+- Registration on decoded files: `libfreenect2::Frame(w, h, 4, mat.data)` wraps the Mats without owning them;
+  `apply` only touches `data`. Real recording at 30 fps plays back at 30.0 FPS on one thread.
 
 ## Related
-- `mem/specs/viewer.md` -- `--record`, sidebar Record/Stop, FrameSet fields
+- `mem/specs/viewer.md` -- `--record`, `--play`, sidebar Record/Stop and Playback, FrameSet fields
 
 ## Last Updated
-2026-11-15 -- KVS-06
+2026-11-15 -- KVS-07

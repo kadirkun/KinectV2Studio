@@ -9,4 +9,4 @@
 
 ## Spec Index
 - mem/specs/viewer.md -- kinect_viewer: build/run, CLI flags, KinectDevice threading, frame_convert, UI layout
-- mem/specs/recording.md -- recording format v1, Recorder (queue, writer thread, drop counting)
+- mem/specs/recording.md -- recording format v1, Recorder (queue, writer thread, drop counting), RecordingPlayer (playback timing, loop)
