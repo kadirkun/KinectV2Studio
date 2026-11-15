@@ -56,6 +56,12 @@ target_include_directories(recording_player PUBLIC src)
 target_link_libraries(recording_player PUBLIC calibration opencv_imgproc opencv_imgcodecs)
 target_compile_options(recording_player PRIVATE -Wall -Wextra)
 
+# Undistorted depth + registered colour -> XYZRGB points, binary PLY: no GL, no device.
+add_library(point_cloud STATIC src/point_cloud.cpp)
+target_include_directories(point_cloud PUBLIC src)
+target_link_libraries(point_cloud PUBLIC calibration opencv_core)
+target_compile_options(point_cloud PRIVATE -Wall -Wextra)
+
 add_executable(kinect_viewer src/main.cpp src/kinect_device.cpp src/viewer_ui.cpp)
 target_link_libraries(kinect_viewer PRIVATE frame_convert calibration recorder recording_player imgui opencv_imgcodecs PkgConfig::FREENECT2 ${CMAKE_DL_LIBS})
 target_compile_options(kinect_viewer PRIVATE -Wall -Wextra)
@@ -79,3 +85,8 @@ add_executable(playback_test tests/playback_test.cpp)
 target_link_libraries(playback_test PRIVATE recorder recording_player)
 target_compile_options(playback_test PRIVATE -Wall -Wextra -UNDEBUG)
 add_test(NAME playback_test COMMAND playback_test)
+
+add_executable(point_cloud_test tests/point_cloud_test.cpp)
+target_link_libraries(point_cloud_test PRIVATE point_cloud)
+target_compile_options(point_cloud_test PRIVATE -Wall -Wextra -UNDEBUG)
+add_test(NAME point_cloud_test COMMAND point_cloud_test)
