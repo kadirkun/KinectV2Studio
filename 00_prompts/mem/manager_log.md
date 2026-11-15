@@ -109,3 +109,9 @@
 - Result: dataset-export.md checked against code (spec was mostly written in KVS-14/15), lists exportOpen3d; pushed
 - Findings: none
 - Action: none
+
+## Iter 020 — 2026-11-15 17:21 — Phase 4 — KVS-R4 — OK
+- Class: Review — Estimate: 45 — Duration: 4
+- Result: C4.1/C4.2 + required C2.1/C2.3 PASS, real 5 s recording exported to TUM + Open3D (depth within 2% of mm×5 except undistortion-moved pixels), merged 84cfe0c, worktree/branch removed
+- Findings: review file claims 17:21–17:40 (invented times); phases 3 and 4 both used the single Kinect concurrently (worked by luck)
+- Action: none; Phase 5 waits for Phase 3
