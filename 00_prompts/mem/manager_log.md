@@ -103,3 +103,9 @@
 - Result: exportOpen3d (Redwood layout, depth mm, intrinsic.json column-major from IR intrinsics) + CLI --format open3d; C4.1/C4.2 PASS, 6/6 ctests
 - Findings: none
 - Action: none
+
+## Iter 019 — 2026-11-15 17:20 — Phase 4 — KVS-16 — OK
+- Class: Trivial — Estimate: 10 — Duration: 1
+- Result: dataset-export.md checked against code (spec was mostly written in KVS-14/15), lists exportOpen3d; pushed
+- Findings: none
+- Action: none
