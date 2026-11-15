@@ -10,7 +10,9 @@ and registered colour from `calibration.json`, publishes each at its recorded ti
 ## Key Files
 - `src/recorder.{h,cpp}` -- `Recorder`, `RecorderError`; static lib `recorder` (no GL, no device)
 - `src/recording_player.{h,cpp}` -- `RecordingPlayer`, `PlaybackError`; static lib `recording_player` (no GL, no device)
-- `src/calibration.{h,cpp}` -- `calibration.json` read/write (see viewer.md)
+- `src/calibration.{h,cpp}` -- `Calibration`, `calibration.json` read/write, `makeRegistration`; static lib `calibration`
+- `src/frame_source.h` -- `FrameSource`, `FrameSet`, `DeviceInfo` (fields: see viewer.md)
+- `tests/calibration_test.cpp` -- save/load round trip (exact floats), missing file/field leaves `cal` untouched
 - `tests/recorder_test.cpp` -- synthetic 5-frame recording, checks layout and pixel values
 - `tests/playback_test.cpp` -- records 5 synthetic frames 100 ms apart with `Recorder`, plays them: order, values,
   recomputed undistorted/registered, timing (~400 ms for frames 0..4), loop, FPS, rejected bad dirs
@@ -27,6 +29,16 @@ ir/NNNNNN.png     512x424 16-bit, raw IR clamped 0..65535
 ```
 - `timestamp_ms` = `FrameSet::timestampMs`: sensor clock, arbitrary epoch, ms (only differences are meaningful).
 - Undistorted depth and registered colour are not stored; recompute them from `calibration.json` (`makeRegistration`).
+
+`Calibration` (calibration.h; contract C2.1):
+- `struct Calibration { Freenect2Device::IrCameraParams ir; Freenect2Device::ColorCameraParams colour; }`, zero-init.
+- `saveCalibration(path, cal)` -- writes `{ir: {fx, fy, cx, cy, k1, k2, k3, p1, p2}, colour: {fx, fy, cx, cy,
+  shift_d, shift_m, mx_x3y0 .. mx_x0y0, my_x3y0 .. my_x0y0}}` (libfreenect2 field names, as doubles, exact float
+  round trip) via `cv::FileStorage`; false on write failure.
+- `loadCalibration(path, cal)` -- false and `cal` untouched on a missing/malformed file or any missing field.
+- `makeRegistration(cal)` -- `libfreenect2::Registration` from the params; no device needed. IR intrinsics
+  (`ir.fx/fy/cx/cy`) are the pinhole model of `undistorted`/`registered`.
+- `FrameSource::calibration()` -- live device: read after streaming starts (all zero before); player: calibration.json.
 
 `Recorder` (recorder.h):
 - `Recorder(dir, cal, info, capacity = 16)` -- creates `colour/ depth/ ir/`, writes calibration.json, recording.json
@@ -67,4 +79,4 @@ ir/NNNNNN.png     512x424 16-bit, raw IR clamped 0..65535
 - `mem/specs/viewer.md` -- `--record`, `--play`, sidebar Record/Stop and Playback, FrameSet fields
 
 ## Last Updated
-2026-11-15 -- KVS-07
+2026-11-15 -- KVS-09

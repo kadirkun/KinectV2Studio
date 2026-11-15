@@ -44,7 +44,7 @@ CLI flags (invalid args print usage, exit 2):
 - `Calibration calibration() const` -- device IR + colour params, read after `start()`; all zero before streaming.
 - `FrameSet` (frame_source.h): `id` (0 = none), `timestampMs` (depth `Frame::timestamp / 8`; unit 0.125 ms, sensor clock), `colour` CV_8UC4 1920x1080 (+`colourIsBgr`), `depth` CV_32FC1 512x424 mm raw (0 = invalid), `undistorted` CV_32FC1 512x424 mm, `ir` CV_32FC1 512x424 0..65535, `registered` CV_8UC4 512x424 (0 = unmapped).
 
-`calibration.h`: `saveCalibration(path, cal)` writes `{ir: {fx, fy, cx, cy, k1, k2, k3, p1, p2}, colour: {fx, fy, cx, cy, shift_d, shift_m, mx_*, my_*}}` (libfreenect2 field names, doubles, exact float round trip); `loadCalibration` returns false and leaves `cal` untouched on a missing/malformed file or missing field; `makeRegistration(cal)` builds a `libfreenect2::Registration`.
+`FrameSource` (frame_source.h): `info()`, `latestFrames(FrameSet&)`, `calibration()`; implemented by `KinectDevice` and `RecordingPlayer`. `main`, `ViewerUi` and the recorder only use this interface. Calibration and calibration.json: see recording.md.
 
 `frame_convert` (frame_convert.h):
 - `depthToRgba(depth, minMm, maxMm)` -- linear map of [min, max] onto `COLORMAP_TURBO` (near = blue), clamped outside, 0 -> black; returns RGBA.
@@ -78,6 +78,7 @@ CLI flags (invalid args print usage, exit 2):
 
 ## Related
 - `00_prompts/skills/kinect-run.md` -- how to run against the real sensor
+- `mem/specs/recording.md` -- recording format v1, Calibration, Recorder, RecordingPlayer
 
 ## Last Updated
-2026-11-15 -- KVS-08
+2026-11-15 -- KVS-09
