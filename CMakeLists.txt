@@ -62,6 +62,12 @@ target_include_directories(recording_player PUBLIC src)
 target_link_libraries(recording_player PUBLIC recording_reader)
 target_compile_options(recording_player PRIVATE -Wall -Wextra)
 
+# Recording -> dataset layouts (TUM RGB-D): no GL, no device.
+add_library(dataset_export STATIC src/dataset_export.cpp)
+target_include_directories(dataset_export PUBLIC src)
+target_link_libraries(dataset_export PUBLIC recording_reader)
+target_compile_options(dataset_export PRIVATE -Wall -Wextra)
+
 add_executable(kinect_viewer src/main.cpp src/kinect_device.cpp src/viewer_ui.cpp)
 target_link_libraries(kinect_viewer PRIVATE frame_convert calibration recorder recording_player imgui opencv_imgcodecs PkgConfig::FREENECT2 ${CMAKE_DL_LIBS})
 target_compile_options(kinect_viewer PRIVATE -Wall -Wextra)
@@ -85,3 +91,8 @@ add_executable(playback_test tests/playback_test.cpp)
 target_link_libraries(playback_test PRIVATE recorder recording_player)
 target_compile_options(playback_test PRIVATE -Wall -Wextra -UNDEBUG)
 add_test(NAME playback_test COMMAND playback_test)
+
+add_executable(export_test tests/export_test.cpp)
+target_link_libraries(export_test PRIVATE recorder dataset_export)
+target_compile_options(export_test PRIVATE -Wall -Wextra -UNDEBUG)
+add_test(NAME export_test COMMAND export_test)
