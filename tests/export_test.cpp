@@ -67,7 +67,7 @@ bool throwsExportError(F&& f) {
 
 }  // namespace
 
-int main() {
+int main(int argc, char** argv) {
     const fs::path tmp = fs::temp_directory_path() / ("export_test_" + std::to_string(::getpid()));
     const fs::path rec = tmp / "rec", out = tmp / "tum";
     fs::remove_all(tmp);
@@ -114,6 +114,14 @@ int main() {
     float fx, fy, cx, cy;
     intrLine >> w >> h >> fx >> fy >> cx >> cy;
     assert(w == 512 && h == 424 && fx == 365.5f && fy == 365.5f && cx == 257.1f && cy == 205.3f);
+
+    // The CLI (argv[1] = kvs_export) succeeds on the same recording and writes the same index.
+    if (argc > 1) {
+        const fs::path cliOut = tmp / "tum_cli";
+        const std::string cmd = std::string(argv[1]) + " --format tum '" + rec.string() + "' '" + cliOut.string() + "'";
+        assert(std::system(cmd.c_str()) == 0);
+        assert(dataLines(cliOut / "associations.txt") == assoc);
+    }
 
     // Never overwrites: a second export into the same dir fails and leaves the files alone.
     const auto before = fs::last_write_time(out / "rgb.txt");

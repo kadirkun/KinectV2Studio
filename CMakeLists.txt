@@ -95,7 +95,7 @@ add_test(NAME playback_test COMMAND playback_test)
 add_executable(export_test tests/export_test.cpp)
 target_link_libraries(export_test PRIVATE recorder dataset_export)
 target_compile_options(export_test PRIVATE -Wall -Wextra -UNDEBUG)
-add_test(NAME export_test COMMAND export_test)
+add_test(NAME export_test COMMAND export_test $<TARGET_FILE:kvs_export>)
 
 add_executable(kvs_export tools/kvs_export.cpp)
 target_link_libraries(kvs_export PRIVATE dataset_export)
