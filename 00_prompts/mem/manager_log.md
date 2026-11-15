@@ -17,3 +17,9 @@
 - Result: merged main (nixpkgs bump), all 5 proof scenarios PASS with fresh evidence; window opens on glibc 2.44; no-device path forced via bwrap with sensor attached
 - Findings: none (spec deferred to KVS-04 by plan; screenshot checked by manager)
 - Action: none
+
+## Iter 004 — 2026-11-15 16:12 — Phase 1 — KVS-02 — OK
+- Class: Standard — Estimate: 45 — Duration: 9
+- Result: KinectDevice thread live on real sensor (cl pipeline, ~19 FPS), sidebar info, 8 scenarios + gl pipeline PASS with fresh evidence; fixed exit segfault; forced TurboJPEG (VA-API broken on NVIDIA)
+- Findings: progress file lagged the work at mid-iteration check; IR panel looks dark (left for review). Host does have OpenCL now (plan.md says otherwise)
+- Action: none
