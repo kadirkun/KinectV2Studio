@@ -50,10 +50,16 @@ target_include_directories(recorder PUBLIC src)
 target_link_libraries(recorder PUBLIC calibration opencv_imgproc opencv_imgcodecs)
 target_compile_options(recorder PRIVATE -Wall -Wextra)
 
-# Recording format v1 reader + playback thread: no GL, no device.
+# Recording format v1 reader (synchronous decode + registration): no GL, no device.
+add_library(recording_reader STATIC src/recording_reader.cpp)
+target_include_directories(recording_reader PUBLIC src)
+target_link_libraries(recording_reader PUBLIC calibration opencv_imgproc opencv_imgcodecs)
+target_compile_options(recording_reader PRIVATE -Wall -Wextra)
+
+# Playback thread on top of the reader: no GL, no device.
 add_library(recording_player STATIC src/recording_player.cpp)
 target_include_directories(recording_player PUBLIC src)
-target_link_libraries(recording_player PUBLIC calibration opencv_imgproc opencv_imgcodecs)
+target_link_libraries(recording_player PUBLIC recording_reader)
 target_compile_options(recording_player PRIVATE -Wall -Wextra)
 
 # Undistorted depth + registered colour -> XYZRGB points, binary PLY: no GL, no device.
@@ -61,6 +67,12 @@ add_library(point_cloud STATIC src/point_cloud.cpp)
 target_include_directories(point_cloud PUBLIC src)
 target_link_libraries(point_cloud PUBLIC calibration opencv_core)
 target_compile_options(point_cloud PRIVATE -Wall -Wextra)
+
+# Recording -> dataset layouts (TUM RGB-D): no GL, no device.
+add_library(dataset_export STATIC src/dataset_export.cpp)
+target_include_directories(dataset_export PUBLIC src)
+target_link_libraries(dataset_export PUBLIC recording_reader)
+target_compile_options(dataset_export PRIVATE -Wall -Wextra)
 
 add_executable(kinect_viewer src/main.cpp src/kinect_device.cpp src/viewer_ui.cpp src/point_cloud_view.cpp)
 target_link_libraries(kinect_viewer PRIVATE frame_convert calibration recorder recording_player point_cloud imgui opencv_imgcodecs PkgConfig::FREENECT2 ${CMAKE_DL_LIBS})
@@ -90,3 +102,15 @@ add_executable(point_cloud_test tests/point_cloud_test.cpp)
 target_link_libraries(point_cloud_test PRIVATE point_cloud)
 target_compile_options(point_cloud_test PRIVATE -Wall -Wextra -UNDEBUG)
 add_test(NAME point_cloud_test COMMAND point_cloud_test)
+
+add_executable(export_test tests/export_test.cpp)
+target_link_libraries(export_test PRIVATE recorder dataset_export)
+target_compile_options(export_test PRIVATE -Wall -Wextra -UNDEBUG)
+add_test(NAME export_test COMMAND export_test $<TARGET_FILE:kvs_export>)
+
+add_executable(kvs_export tools/kvs_export.cpp)
+target_link_libraries(kvs_export PRIVATE dataset_export)
+target_compile_options(kvs_export PRIVATE -Wall -Wextra)
+
+# Named export_test_* so the C4.1 check (`ctest -R export_test`) runs it too.
+add_test(NAME export_test_cli COMMAND sh ${CMAKE_CURRENT_SOURCE_DIR}/tests/export_cli_test.sh $<TARGET_FILE:kvs_export>)

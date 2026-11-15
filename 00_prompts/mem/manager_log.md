@@ -79,3 +79,51 @@
 - Result: C2.1–C2.4 PASS, KVS-05..09 re-verified live (5 s recording, playback loop, IR readable), merged a4b01fb, worktree/branch removed
 - Findings: review notes landed as one commit for all tasks instead of one per task (prompt note)
 - Action: none; phases 3 and 4 now runnable in parallel
+
+## Iter 014 — 2026-11-15 17:09 — Phase 3 — KVS-10 — OK
+- Class: Standard — Estimate: 30 — Duration: 3
+- Result: point_cloud lib (buildPointCloud pinhole on IR intrinsics, binary PLY writer) + ctest with synthetic plane; C3.1 PASS
+- Findings: none
+- Action: none
+
+## Iter 015 — 2026-11-15 17:09 — Phase 4 — KVS-14 — OK
+- Class: Standard — Estimate: 30 — Duration: 6
+- Result: kvs_export --format tum (layout, mm×5 depth, registered rgb, timestamps), refuses non-empty OUT_DIR; extracted RecordingReader from RecordingPlayer (playback_test still passes); C4.1 PASS
+- Findings: touched Phase 2 file recording_player.* (refactor, not a contract change) — possible merge overlap with Phase 3 only via CMakeLists.txt
+- Action: none
+
+## Iter 016 — 2026-11-15 17:12 — Phase 3 — KVS-11 — OK
+- Class: Complex (L) — Estimate: 60 — Duration: 7
+- Result: PointCloudView (VBO/shader/FBO) 3D panel, orbit/pan/zoom, Reset, point size, Save PLY, --ply; live PLY 182k points, synthetic playback cloud correct; C3.2 PASS
+- Findings: sidebar 14.9 FPS — worker showed main build also 15 FPS (Kinect colour camera halves rate in low light); mouse interaction verified by code review only (no headless drag)
+- Action: none
+
+## Iter 017 — 2026-11-15 17:16 — Phase 4 — KVS-15 — OK
+- Class: Standard — Estimate: 30 — Duration: 3
+- Result: exportOpen3d (Redwood layout, depth mm, intrinsic.json column-major from IR intrinsics) + CLI --format open3d; C4.1/C4.2 PASS, 6/6 ctests
+- Findings: none
+- Action: none
+
+## Iter 019 — 2026-11-15 17:20 — Phase 4 — KVS-16 — OK
+- Class: Trivial — Estimate: 10 — Duration: 1
+- Result: dataset-export.md checked against code (spec was mostly written in KVS-14/15), lists exportOpen3d; pushed
+- Findings: none
+- Action: none
+
+## Iter 020 — 2026-11-15 17:21 — Phase 4 — KVS-R4 — OK
+- Class: Review — Estimate: 45 — Duration: 4
+- Result: C4.1/C4.2 + required C2.1/C2.3 PASS, real 5 s recording exported to TUM + Open3D (depth within 2% of mm×5 except undistortion-moved pixels), merged 84cfe0c, worktree/branch removed
+- Findings: review file claims 17:21–17:40 (invented times); phases 3 and 4 both used the single Kinect concurrently (worked by luck)
+- Action: none; Phase 5 waits for Phase 3
+
+## Iter 018 — 2026-11-15 17:20 — Phase 3 — KVS-12 — OK
+- Class: Standard — Estimate: 10 — Duration: 6
+- Result: sidebar depth filters (min/max, bilateral, edge-aware), --depth-range MIN MAX, applied by stop/setConfiguration/start on the capture thread (setConfiguration is unsynchronised in 0.2.1); live crop verified via PLY bbox
+- Findings: marked task active only after source research (minor step-6 ordering); extra --depth-range flag is a test hook, fine
+- Action: none
+
+## Iter 021 — 2026-11-15 17:26 — Phase 3 — KVS-13 — OK
+- Class: Trivial — Estimate: 10 — Duration: 1
+- Result: point-cloud.md (60 lines) created, viewer.md updated (3D panel, filters, --ply, --depth-range), Spec Index entry; pushed
+- Findings: none
+- Action: none

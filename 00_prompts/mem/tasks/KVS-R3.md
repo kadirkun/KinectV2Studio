@@ -69,3 +69,9 @@ and exits 2 (it is handled as an unknown argument).
 
 ## Result
 All tasks PASS -> merge.
+
+## Merge with main (Phase 4 landed first)
+Conflicts in `CMakeLists.txt` (point_cloud lib/test vs dataset_export/kvs_export/export tests) and `memory.md`
+(Spec Index) -- both additive; kept both sides (main's recording.md line with RecordingReader). After resolving:
+clean build + `ctest` -> `100% tests passed out of 7` (incl. export_test, export_test_cli), no compiler warnings;
+`--play recordings/kvs11-synth --ply …/R3-merged.ply --frames 60` -> `216064 points`, `count_match=1 bbox_max_abs_err=0.00000 m`.
