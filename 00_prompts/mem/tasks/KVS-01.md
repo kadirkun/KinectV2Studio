@@ -22,14 +22,38 @@
 4. No-device screenshot -- Given: no sensor / When: `timeout 60 ./build/kinect_viewer --screenshot 00_prompts/mem/logs/viewer.png --frames 30` / Then: exit 0, PNG exists; viewed with Read it shows sidebar, four titled panels and "No Kinect v2 detected".
 5. Bad args -- When: `./build/kinect_viewer --frames abc` / Then: non-zero exit with a usage message, no window hang.
 
-## Results so far (2026-11-15)
-- Scenario 1 (build): PASS — `nix develop --command bash -c 'cmake --fresh -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=RelWithDebInfo && cmake --build build && ctest ...'` exit 0, no `warning:` lines in the log.
-- Scenario 2 (ctest): PASS — `100% tests passed, 0 tests failed out of 1`.
-- Scenario 3 (red-green): not run yet.
-- Scenario 4 (screenshot): **FAIL, environment** — `timeout 60 ./build/kinect_viewer --screenshot ... --frames 30` → `GLFW error 65542: EGL: Failed to get EGL display: Success`, `failed to create the OpenGL window`, exit 1.
-- Scenario 5 (bad args): PASS — `--frames abc` prints usage, exit 2.
+## Verification (2026-11-15, after `git merge main`: nixpkgs bump, dev shell glibc 2.44)
+All runs fresh in this iteration, from the worktree root.
+1. Clean build -- Result: PASS
+   `nix develop --command bash -c 'ldd --version | head -1; cmake --fresh -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=RelWithDebInfo && cmake --build build && ctest --test-dir build --output-on-failure'` → exit 0; `ldd (GNU libc) 2.44`; `grep -c 'warning:'` on the log → 0.
+2. Conversion tests -- Result: PASS
+   same command → `1/1 Test #1: frame_convert_test ... Passed`, `100% tests passed out of 1`.
+3. Red-green -- Result: PASS
+   Commented out `bgr.setTo(cv::Scalar::all(0), depth <= 0.0f)` in `src/frame_convert.cpp` → `cmake --build build && ctest` fails: `frame_convert_test.cpp:18: Assertion 'px(rgba, 0) == cv::Vec4b(0, 0, 0, 255)' failed`, `0% tests passed, 1 tests failed out of 1`. Restored → `100% tests passed out of 1`.
+4. No-device screenshot -- Result: PASS
+   The sensor is plugged in, so the no-device path was forced by hiding USB from the process:
+   `nix develop --command timeout 60 bwrap --dev-bind / / --tmpfs /dev/bus/usb --tmpfs /sys/bus/usb ./build/kinect_viewer --screenshot 00_prompts/mem/logs/viewer-nodevice.png --frames 30` → exit 0, `[Freenect2Impl] found 0 devices`, `screenshot written: ... (2214x661)`. Viewed: sidebar "KinectV2Studio" with red "No Kinect v2 detected" + plug-in hint; Colour, Depth, IR, Registered panels each titled and showing "No Kinect v2 detected".
+   With the sensor: `nix develop --command timeout 60 ./build/kinect_viewer --screenshot 00_prompts/mem/logs/viewer.png --frames 30` → exit 0, `found valid Kinect v2 @2:3 with serial 044154341047`, PNG 937x302 (window size set by the tiling compositor); sidebar "Device: connected", four panels "Waiting for frames..." (capture is KVS-02).
+5. Bad args -- Result: PASS
+   `nix develop --command ./build/kinect_viewer --frames abc` → non-zero exit, prints `usage: kinect_viewer [--screenshot FILE.png [--frames N]]`.
 
-## Blocker: no OpenGL window can be created from `nix develop`
+## Report
+### Summary
+CMake/Ninja build with FetchContent Dear ImGui v1.93.0, a GLFW+ImGui window (sidebar plus Colour/Depth/IR/Registered panels), pure `frame_convert` with an assert-based ctest, a no-device state and `--screenshot FILE --frames N`. All 5 scenarios pass.
+### Files Changed
+- `CMakeLists.txt` -- build, ImGui FetchContent, pkg-config deps, ctest
+- `src/main.cpp` -- arg parsing, device enumeration, GLFW/GL window loop, framebuffer screenshot
+- `src/viewer_ui.{h,cpp}` -- sidebar and four panels, no-device and waiting states
+- `src/frame_convert.{h,cpp}` -- depth→turbo RGBA, IR→grey RGBA, depthAt
+- `tests/frame_convert_test.cpp` -- assert-based conversion test
+- `.gitignore` -- `build/`
+### Challenges & Resolutions
+- No GL window from `nix develop` (EGL display error; Protonect failed the same way) → cause was a dev shell glibc (2.42) older than the host's GL drivers (2.43); the manager's nixpkgs bump on main fixed it (merged here).
+- No-device path can't be reached with the sensor plugged in → `bwrap` with tmpfs over `/dev/bus/usb` and `/sys/bus/usb` makes libusb see 0 devices without unplugging anything.
+### Learnings
+- Testing the no-device path while the sensor is attached: run the app under `bwrap --dev-bind / / --tmpfs /dev/bus/usb --tmpfs /sys/bus/usb`.
+
+## Resolved blocker (history): no OpenGL window could be created from `nix develop`
 - libfreenect2's own `Protonect cpu -frames 20` from the same dev shell fails identically: `GLFW error 65542 EGL: Failed to get EGL display` / `Failed to create opengl window.` So it's not this app's code.
 - Likely cause: the flake's nixpkgs (glibc **2.42**, `nix develop --command ldd --version`) is older than the host system, whose libraries need **GLIBC_2.43** (seen at link time: host `alsa-lib-1.2.16.1` from `LD_LIBRARY_PATH` → `undefined reference to sqrtf@GLIBC_2.43`). The host GL/EGL drivers in `/run/opengl-driver` are probably built against 2.43 too and can't load into a 2.42 process, so libglvnd finds no vendor → no EGL display.
 - I couldn't confirm the driver's glibc (ldd/nixos-version need approval in the headless worker).
