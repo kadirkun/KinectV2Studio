@@ -9,4 +9,5 @@
 
 ## Spec Index
 - mem/specs/viewer.md -- kinect_viewer: build/run, CLI flags, KinectDevice threading, frame_convert, UI layout
-- mem/specs/recording.md -- recording format v1, Calibration (calibration.json, makeRegistration), Recorder (queue, writer thread, drop counting), RecordingPlayer (playback timing, loop)
+- mem/specs/recording.md -- recording format v1, Calibration (calibration.json, makeRegistration), Recorder (queue, writer thread, drop counting), RecordingReader (sync decode), RecordingPlayer (playback timing, loop)
+- mem/specs/dataset-export.md -- kvs_export CLI, exit codes, TUM RGB-D layout (depth ×5, timestamps, intrinsics.txt)
