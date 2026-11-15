@@ -8,12 +8,13 @@ mutex; the UI thread copies it, uploads GL textures and never blocks on the sens
 still opens and shows "No Kinect v2 detected". `--screenshot` renders N frames, saves the framebuffer and exits.
 
 ## Key Files
-- `CMakeLists.txt` -- build: OpenCV (core/imgproc/imgcodecs only), GLFW, OpenGL, libfreenect2 (pkg-config), Dear ImGui via FetchContent `v1.93.0`; targets `frame_convert` (static lib), `kinect_viewer`, `frame_convert_test`
+- `CMakeLists.txt` -- build: OpenCV (core/imgproc/imgcodecs only), GLFW, OpenGL, libfreenect2 (pkg-config), Dear ImGui via FetchContent `v1.93.0`; targets `frame_convert`, `calibration`, `recorder` (static libs), `kinect_viewer`, `*_test` ctests
 - `src/main.cpp` -- CLI parsing, GLFW/ImGui sessions (RAII), frame loop, `--screenshot` / `--hover` check modes
 - `src/frame_source.h` -- `FrameSource` interface (`info`, `latestFrames`, `calibration`), `DeviceInfo`, `FrameSet`
 - `src/calibration.{h,cpp}` -- `Calibration` (IR + colour params), JSON `saveCalibration`/`loadCalibration`, `makeRegistration`; static lib `calibration`, tested by `tests/calibration_test.cpp`
 - `src/kinect_device.{h,cpp}` -- `KinectDevice : FrameSource`: pipeline choice, capture thread, registration, FPS counters
-- `src/viewer_ui.{h,cpp}` -- `ViewerUi` (sidebar + 4 panels, layout, hover readout) and `StreamTexture` (one GL texture per stream)
+- `src/viewer_ui.{h,cpp}` -- `ViewerUi` (sidebar + 4 panels, layout, hover readout) and `StreamTexture` (one GL texture per stream); `RecordingStatus`
+- `src/recorder.{h,cpp}` -- recording writer (see recording.md)
 - `src/frame_convert.{h,cpp}` -- pure conversions, no GL/hardware
 - `tests/frame_convert_test.cpp` -- assert-based ctest for `frame_convert`
 
@@ -28,6 +29,8 @@ CLI flags (invalid args print usage, exit 2):
 - `--pipeline cpu|gl|cl|cuda` -- depth pipeline. Default (`Auto`): `cl` if `clGetPlatformIDs` reports a platform, else `cpu`. `cuda` errors unless libfreenect2 was built with CUDA (`nix develop .#cuda`).
 - `--screenshot FILE` -- after N frames, `glReadPixels` the back buffer, write FILE with `cv::imwrite`, print `screenshot written: FILE (FBWxFBH, window WxH)`, exit 0 (1 if the write fails).
 - `--frames N` -- frames before the screenshot, 1..100000, default 60.
+- `--record DIR` -- record (format v1, see recording.md) from the first frame set until exit; exit 1 if DIR can't be
+  written or already holds a recording. Without a device nothing is recorded and no DIR is created.
 - `--hover X Y` -- feed a fixed mouse position to ImGui every frame, in **window** coordinates (not framebuffer pixels; on HiDPI these differ, the screenshot line prints both). Used to check the depth readout headlessly.
 
 `KinectDevice` (kinect_device.h):
@@ -51,6 +54,11 @@ CLI flags (invalid args print usage, exit 2):
 - `Registration` is built after `device->start()` (camera params are read during start).
 - `ViewerUi` owns GL textures, so it is destroyed while the GL context is alive (declared after `ImGuiSession` in main).
 - Colour and registered textures upload as `GL_BGRA` when `colourIsBgr`; alpha is swizzled to 1 (the 4th byte is undefined).
+- Recording: `main` owns a `std::unique_ptr<Recorder>`. A pending start (from `--record` or the sidebar Record button,
+  which picks `recordings/<YYYYmmdd-HHMMSS>` in local time) is executed at the first non-empty FrameSet, because the
+  device calibration is zero before streaming. Each fresh FrameSet is pushed. `ViewerUi::draw(info, RecordingStatus)`
+  returns true on a Record/Stop click; Stop resets the recorder (drains and finalises). The button shows only while
+  streaming; a start error is shown in the sidebar.
 - Layout: fixed 260 px sidebar, the rest split into a 2x2 grid; images aspect-fit and centred. Panels show "Waiting for frames...", "No Kinect v2 detected" or "No stream (see sidebar)" until a texture exists.
 
 ## Details
@@ -59,10 +67,10 @@ CLI flags (invalid args print usage, exit 2):
 - VA-API colour decoding is broken on the NVIDIA host (no colour frames, segfault on exit), so the constructor sets `LIBVA_DRIVER_NAME` to a bogus value, forcing TurboJPEG. One `[Error] vaInitialize` line at startup is expected.
 - Hover readout: only on the Depth panel; mouse position is mapped from the drawn image rect to 512x424 depth pixels. ImGui's default font lacks U+2014, so the em dash is drawn as a line (`textWithEmDash`).
 - No-device check with the sensor plugged in: run under `bwrap --dev-bind / / --tmpfs /dev/bus/usb --tmpfs /sys/bus/usb` (see memory.md).
-- Out of scope: recording, point clouds, audio, body tracking, multiple sensors.
+- Out of scope: point clouds, audio, body tracking, multiple sensors.
 
 ## Related
 - `00_prompts/skills/kinect-run.md` -- how to run against the real sensor
 
 ## Last Updated
-2026-11-15 -- KVS-05
+2026-11-15 -- KVS-06
