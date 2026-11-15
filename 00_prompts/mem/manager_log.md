@@ -139,3 +139,9 @@
 - Result: CMake install rule + WIP flake package/app (ImGui hash = lib.fakeHash); blocked: worker may not run `nix build`/`nix eval`/`nix flake prefetch`
 - Findings: allowlist from iter 001 only covers `nix develop *`; planning didn't anticipate packaging commands. Worker blocked correctly with WIP committed
 - Action: extending the allowlist was denied for the manager (needs user approval) → asked user
+
+## Iter 024 — 2026-11-15 17:37 — Phase 5 — KVS-17 — OK
+- Class: Standard (resume) — Estimate: 30 — Duration: 4
+- Result: real ImGui hash, `nix build .#kinect-viewer` + `nix run . -- --help` + packaged viewer live run PASS (C5.1); fixed CUDA unfree predicate (licence-based, still CUDA-EULA only) broken by the iter-002 nixpkgs bump
+- Findings: none; manager-note dropped on done
+- Action: none
