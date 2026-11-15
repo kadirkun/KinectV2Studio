@@ -114,6 +114,11 @@ bool KinectDevice::latestFrames(FrameSet& out) const {
     return true;
 }
 
+Calibration KinectDevice::calibration() const {
+    std::lock_guard<std::mutex> lock(mutex_);
+    return calibration_;
+}
+
 void KinectDevice::setError(const std::string& message) {
     std::lock_guard<std::mutex> lock(mutex_);
     info_.status = DeviceInfo::Status::Error;
@@ -139,16 +144,17 @@ void KinectDevice::run() {
         return;
     }
     started_ = true;
+    // Camera params are read from the device during start(), so take them (and build registration) afterwards.
+    const Calibration calibration{device_->getIrCameraParams(), device_->getColorCameraParams()};
+    registration_ = makeRegistration(calibration);
     {
         std::lock_guard<std::mutex> lock(mutex_);
         info_.status = DeviceInfo::Status::Streaming;
         info_.pipeline = pipelineName_;
         info_.serial = device_->getSerialNumber();
         info_.firmware = device_->getFirmwareVersion();
+        calibration_ = calibration;
     }
-    // Camera params are read from the device during start(), so build this afterwards.
-    registration_ = std::make_unique<libfreenect2::Registration>(device_->getIrCameraParams(),
-                                                                 device_->getColorCameraParams());
     libfreenect2::Frame undistorted(512, 424, 4), registered(512, 424, 4);
 
     FpsCounter colourFps, depthFps, irFps;
@@ -159,11 +165,13 @@ void KinectDevice::run() {
         const libfreenect2::Frame* depth = frames[libfreenect2::Frame::Depth];
         const libfreenect2::Frame* ir = frames[libfreenect2::Frame::Ir];
         FrameSet set;
+        set.timestampMs = depth->timestamp / 8;  // Frame::timestamp unit is 0.125 ms
         set.colour = copyFrame(*colour, CV_8UC4);
         set.colourIsBgr = colour->format != libfreenect2::Frame::RGBX;
         set.depth = copyFrame(*depth, CV_32FC1);
         set.ir = copyFrame(*ir, CV_32FC1);
         registration_->apply(colour, depth, &undistorted, &registered);
+        set.undistorted = copyFrame(undistorted, CV_32FC1);
         set.registered = copyFrame(registered, CV_8UC4);
         colourFps.frame(colour->sequence);
         depthFps.frame(depth->sequence);

@@ -2,6 +2,8 @@
 // and publishes the latest frame set and device info behind a mutex.
 #pragma once
 
+#include "frame_source.h"
+
 #include <libfreenect2/frame_listener_impl.h>
 #include <libfreenect2/libfreenect2.hpp>
 #include <libfreenect2/registration.h>
@@ -20,30 +22,7 @@ enum class Pipeline { Auto, Cpu, Gl, Cl, Cuda };
 // Parses a --pipeline value: cpu|gl|cl|cuda. Returns false on anything else.
 bool parsePipeline(const char* name, Pipeline& out);
 
-struct DeviceInfo {
-    enum class Status { Opening, Streaming, NoDevice, Error };
-    Status status = Status::Opening;
-    std::string error;     // set when status == Error
-    std::string serial;
-    std::string firmware;
-    std::string pipeline;  // pipeline in use: cpu|gl|cl|cuda
-    float colourFps = 0.0f;
-    float depthFps = 0.0f;
-    float irFps = 0.0f;
-};
-
-// Latest frames. Mats are fresh buffers per frame and never written after publishing,
-// so copies share data safely across threads.
-struct FrameSet {
-    std::uint64_t id = 0;     // increments per published set; 0 = none yet
-    cv::Mat colour;           // CV_8UC4, 1920x1080, BGRX or RGBX (see colourIsBgr), X undefined
-    bool colourIsBgr = true;
-    cv::Mat depth;            // CV_32FC1, 512x424, mm, 0 = invalid
-    cv::Mat ir;               // CV_32FC1, 512x424, 0..65535
-    cv::Mat registered;       // CV_8UC4, 512x424, colour mapped onto depth (same order as colour), 0 = unmapped
-};
-
-class KinectDevice {
+class KinectDevice : public FrameSource {
 public:
     // Construct on the main thread after glfwInit: the gl pipeline creates its own GLFW window here.
     // It may change GLFW window hints and the current context; reset both before creating your window.
@@ -53,9 +32,9 @@ public:
     KinectDevice(const KinectDevice&) = delete;
     KinectDevice& operator=(const KinectDevice&) = delete;
 
-    DeviceInfo info() const;
-    // Copies the latest frames into `out` if they are newer than out.id. Returns true if it did.
-    bool latestFrames(FrameSet& out) const;
+    DeviceInfo info() const override;
+    bool latestFrames(FrameSet& out) const override;
+    Calibration calibration() const override;
 
 private:
     struct FpsCounter {
@@ -79,9 +58,10 @@ private:
     std::unique_ptr<libfreenect2::Registration> registration_;  // capture thread only, built after start()
     bool started_ = false;  // touched by the capture thread, read after join
 
-    mutable std::mutex mutex_;  // guards info_ and frames_
+    mutable std::mutex mutex_;  // guards info_, frames_ and calibration_
     DeviceInfo info_;
     FrameSet frames_;
+    Calibration calibration_;
 
     std::atomic<bool> stop_{false};
     std::thread thread_;

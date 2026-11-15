@@ -1,7 +1,7 @@
 // ImGui layout of the viewer: a sidebar and the four stream panels, plus the GL textures they show.
 #pragma once
 
-#include "kinect_device.h"
+#include "frame_source.h"
 
 // One GL texture holding the latest image of a stream. Needs a current GL context for its lifetime.
 class StreamTexture {
@@ -22,12 +22,21 @@ private:
     int width_ = 0, height_ = 0;  // 0 until the first upload
 };
 
+// What the sidebar shows about recording; filled by main from its Recorder.
+struct RecordingStatus {
+    bool active = false;
+    std::string dir;
+    std::uint64_t written = 0, dropped = 0;
+    std::string error;  // last start/write error, shown even when not recording
+};
+
 class ViewerUi {
 public:
     // Uploads frames newer than the ones already shown.
     void update(const FrameSet& frames);
     // Draws one frame of UI filling the whole display. Call between ImGui::NewFrame and ImGui::Render.
-    void draw(const DeviceInfo& info) const;
+    // Returns true when the Record/Stop button was clicked.
+    bool draw(const DeviceInfo& info, const RecordingStatus& recording) const;
 
 private:
     std::uint64_t shownId_ = 0;

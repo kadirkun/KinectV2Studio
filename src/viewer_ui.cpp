@@ -17,7 +17,10 @@ namespace {
 constexpr float kSidebarWidth = 260.0f;
 constexpr float kDepthMinMm = 500.0f;   // Kinect v2 range is ~0.5-4.5 m
 constexpr float kDepthMaxMm = 4500.0f;
-constexpr float kIrMax = 20000.0f;      // typical indoor IR sits far below 65535; this keeps it visible
+// Live indoor survey (KVS-08): IR median ~800, p99 ~4400, so white at 4500 and
+// gamma 0.5 to lift the dark majority; reflectors above 4500 saturate.
+constexpr float kIrMax = 4500.0f;
+constexpr float kIrGamma = 0.5f;
 constexpr ImGuiWindowFlags kFixed =
     ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoResize | ImGuiWindowFlags_NoCollapse |
     ImGuiWindowFlags_NoSavedSettings | ImGuiWindowFlags_NoBringToFrontOnFocus;
@@ -26,7 +29,28 @@ constexpr const char* kNoDevice = "No Kinect v2 detected";
 
 using Status = DeviceInfo::Status;
 
-void drawSidebar(const DeviceInfo& info, ImVec2 size) {
+// Record/Stop button (only while streaming) and recording state. Returns true when the button was clicked.
+bool drawRecording(const DeviceInfo& info, const RecordingStatus& rec) {
+    bool clicked = false;
+    ImGui::Separator();
+    if (info.status == Status::Streaming && !info.playback) {
+        clicked = ImGui::Button(rec.active ? "Stop" : "Record", ImVec2(-1.0f, 0.0f));
+    }
+    if (rec.active) {
+        ImGui::TextColored(kWarn, "REC");
+        ImGui::SameLine();
+        ImGui::TextWrapped("%s", rec.dir.c_str());
+        ImGui::Text("Frames:  %llu", static_cast<unsigned long long>(rec.written));
+        ImGui::Text("Dropped: %llu", static_cast<unsigned long long>(rec.dropped));
+    }
+    if (!rec.error.empty()) {
+        ImGui::TextColored(kWarn, "Recording error");
+        ImGui::TextWrapped("%s", rec.error.c_str());
+    }
+    return clicked;
+}
+
+bool drawSidebar(const DeviceInfo& info, const RecordingStatus& rec, ImVec2 size) {
     ImGui::SetNextWindowPos(ImVec2(0, 0));
     ImGui::SetNextWindowSize(size);
     ImGui::Begin("KinectV2Studio", nullptr, kFixed);
@@ -43,7 +67,14 @@ void drawSidebar(const DeviceInfo& info, ImVec2 size) {
             ImGui::TextWrapped("%s", info.error.c_str());
             break;
         case Status::Streaming:
-            ImGui::TextUnformatted("Device: streaming");
+            if (info.playback) {
+                ImGui::TextUnformatted("Playback");
+                ImGui::TextWrapped("%s", info.recording.c_str());
+                ImGui::Text("Frame: %llu / %llu", static_cast<unsigned long long>(info.frameIndex + 1),
+                            static_cast<unsigned long long>(info.frameCount));
+            } else {
+                ImGui::TextUnformatted("Device: streaming");
+            }
             ImGui::Separator();
             ImGui::Text("Serial:   %s", info.serial.c_str());
             ImGui::Text("Firmware: %s", info.firmware.c_str());
@@ -54,7 +85,9 @@ void drawSidebar(const DeviceInfo& info, ImVec2 size) {
             ImGui::Text("IR FPS:     %5.1f", info.irFps);
             break;
     }
+    const bool clicked = drawRecording(info, rec);
     ImGui::End();
+    return clicked;
 }
 
 void drawCentredText(const char* msg, bool warn) {
@@ -161,13 +194,13 @@ void ViewerUi::update(const FrameSet& frames) {
     colour_.upload(frames.colour, frames.colourIsBgr);
     depthMm_ = frames.depth;  // shared buffer, never written after publishing
     depth_.upload(frame_convert::depthToRgba(frames.depth, kDepthMinMm, kDepthMaxMm));
-    ir_.upload(frame_convert::irToRgba(frames.ir, kIrMax));
+    ir_.upload(frame_convert::irToRgba(frames.ir, kIrMax, kIrGamma));
     registered_.upload(frames.registered, frames.colourIsBgr);
 }
 
-void ViewerUi::draw(const DeviceInfo& info) const {
+bool ViewerUi::draw(const DeviceInfo& info, const RecordingStatus& recording) const {
     const ImVec2 display = ImGui::GetIO().DisplaySize;
-    drawSidebar(info, ImVec2(kSidebarWidth, display.y));
+    const bool recordClicked = drawSidebar(info, recording, ImVec2(kSidebarWidth, display.y));
 
     // 2x2 grid of panels to the right of the sidebar.
     const float w = (display.x - kSidebarWidth) * 0.5f;
@@ -179,4 +212,5 @@ void ViewerUi::draw(const DeviceInfo& info) const {
         const ImVec2 pos(kSidebarWidth + (i % 2) * w, (i / 2) * h);
         drawPanel(titles[i], *textures[i], textures[i] == &depth_ ? depthMm_ : none, info, pos, ImVec2(w, h));
     }
+    return recordClicked;
 }

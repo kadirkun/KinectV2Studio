@@ -1,5 +1,7 @@
 // kinect_viewer entry point: CLI flags, GLFW window, ImGui frame loop, --screenshot check mode.
 #include "kinect_device.h"
+#include "recorder.h"
+#include "recording_player.h"
 #include "viewer_ui.h"
 
 #include <GLFW/glfw3.h>
@@ -13,6 +15,8 @@
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
+#include <ctime>
+#include <memory>
 #include <string>
 
 namespace {
@@ -23,15 +27,19 @@ struct Options {
     Pipeline pipeline = Pipeline::Auto;
     bool hover = false;  // --hover: fixed mouse position fed to ImGui every frame
     float hoverX = 0.0f, hoverY = 0.0f;
+    std::string record;  // --record DIR: record from the first frame set; empty = off
+    std::string play;    // --play DIR: play a recording instead of the sensor; empty = live
 };
 
 void printUsage() {
     std::fprintf(stderr,
-                 "usage: kinect_viewer [--pipeline cpu|gl|cl|cuda] [--screenshot FILE.png [--frames N]] [--hover X Y]\n"
+                 "usage: kinect_viewer [--pipeline cpu|gl|cl|cuda] [--screenshot FILE.png [--frames N]] [--hover X Y] [--record DIR | --play DIR]\n"
                  "  --pipeline P       depth pipeline (default: cl if an OpenCL platform exists, else cpu)\n"
                  "  --screenshot FILE  render N frames, save the window to FILE, exit\n"
                  "  --frames N         frames to render before the screenshot (default 60)\n"
-                 "  --hover X Y        hold the mouse at window (not framebuffer) coordinates X Y (checks the depth readout)\n");
+                 "  --hover X Y        hold the mouse at window (not framebuffer) coordinates X Y (checks the depth readout)\n"
+                 "  --record DIR       record from launch into DIR (recording format v1) until the app exits\n"
+                 "  --play DIR         play the recording in DIR (looping) instead of the sensor\n");
 }
 
 bool parseCoord(const char* text, float& out) {
@@ -56,11 +64,15 @@ bool parseArgs(int argc, char** argv, Options& opt) {
         } else if (std::strcmp(argv[i], "--hover") == 0 && i + 2 < argc) {
             if (!parseCoord(argv[++i], opt.hoverX) || !parseCoord(argv[++i], opt.hoverY)) return false;
             opt.hover = true;
+        } else if (std::strcmp(argv[i], "--record") == 0 && hasValue) {
+            opt.record = argv[++i];
+        } else if (std::strcmp(argv[i], "--play") == 0 && hasValue) {
+            opt.play = argv[++i];
         } else {
             return false;
         }
     }
-    return true;
+    return opt.record.empty() || opt.play.empty();  // recording a playback would loop its timestamps
 }
 
 // Reads the back buffer (call after rendering, before swapping) and writes it as an image.
@@ -73,6 +85,16 @@ bool saveFramebuffer(const std::string& path, int width, int height) {
     cv::cvtColor(rgba, bgr, cv::COLOR_RGBA2BGR);
     cv::flip(bgr, bgr, 0);  // GL origin is bottom-left
     return cv::imwrite(path, bgr);
+}
+
+// recordings/<YYYYmmdd-HHMMSS> (local time) for the sidebar Record button.
+std::string defaultRecordingDir() {
+    const std::time_t now = std::time(nullptr);
+    std::tm tm{};
+    localtime_r(&now, &tm);
+    char buf[64];
+    std::strftime(buf, sizeof buf, "recordings/%Y%m%d-%H%M%S", &tm);
+    return buf;
 }
 
 struct GlfwSession {
@@ -105,12 +127,25 @@ int main(int argc, char** argv) {
         return 2;
     }
 
+    // A recording is opened before any window, so a bad DIR fails fast (no display needed).
+    std::unique_ptr<RecordingPlayer> player;
+    if (!opt.play.empty()) {
+        try {
+            player = std::make_unique<RecordingPlayer>(opt.play);
+        } catch (const PlaybackError& e) {
+            std::fprintf(stderr, "cannot play: %s\n", e.what());
+            return 1;
+        }
+    }
+
     glfwSetErrorCallback([](int code, const char* msg) { std::fprintf(stderr, "GLFW error %d: %s\n", code, msg); });
     GlfwSession glfw;
     if (!glfw.ok) return 1;
     // Before the window: the gl pipeline creates its own GLFW window (main thread only) and may change
     // window hints and the current context. Destroyed after ImGui, before glfwTerminate.
-    KinectDevice device(opt.pipeline);
+    std::unique_ptr<KinectDevice> device;
+    if (!player) device = std::make_unique<KinectDevice>(opt.pipeline);
+    const FrameSource& source = player ? static_cast<const FrameSource&>(*player) : *device;
     glfwDefaultWindowHints();
     glfwWindowHint(GLFW_CONTEXT_VERSION_MAJOR, 3);
     glfwWindowHint(GLFW_CONTEXT_VERSION_MINOR, 3);
@@ -126,6 +161,9 @@ int main(int argc, char** argv) {
     ImGuiSession imgui(window);
     ViewerUi ui;  // owns GL textures: destroyed while the context is still alive
     FrameSet frames;
+    std::unique_ptr<Recorder> recorder;
+    std::string recordDir = opt.record;  // non-empty: start recording once frames (and calibration) exist
+    std::string recordError;
     int frame = 0;
     while (!glfwWindowShouldClose(window)) {
         glfwPollEvents();
@@ -133,8 +171,39 @@ int main(int argc, char** argv) {
         ImGui_ImplGlfw_NewFrame();
         if (opt.hover) ImGui::GetIO().AddMousePosEvent(opt.hoverX, opt.hoverY);
         ImGui::NewFrame();
-        if (device.latestFrames(frames)) ui.update(frames);
-        ui.draw(device.info());
+        const bool fresh = source.latestFrames(frames);
+        if (fresh) ui.update(frames);
+        if (!recordDir.empty() && frames.id != 0) {
+            try {
+                recorder = std::make_unique<Recorder>(recordDir, source.calibration(), source.info());
+                recordError.clear();
+            } catch (const RecorderError& e) {
+                if (!opt.record.empty()) {  // --record: fail fast
+                    std::fprintf(stderr, "cannot record: %s\n", e.what());
+                    return 1;
+                }
+                recordError = e.what();
+            }
+            recordDir.clear();
+            opt.record.clear();
+        }
+        if (fresh && recorder) recorder->push(frames);
+
+        RecordingStatus recording;
+        recording.error = recorder ? recorder->error() : recordError;
+        if (recorder) {
+            recording.active = true;
+            recording.dir = recorder->dir();
+            recording.written = recorder->written();
+            recording.dropped = recorder->dropped();
+        }
+        if (ui.draw(source.info(), recording)) {
+            if (recorder) {
+                recorder.reset();  // drains the queue, finalises recording.json
+            } else {
+                recordDir = defaultRecordingDir();
+            }
+        }
         ImGui::Render();
 
         int width = 0, height = 0;
