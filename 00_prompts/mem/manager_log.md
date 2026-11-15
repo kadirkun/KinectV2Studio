@@ -55,3 +55,9 @@
 - Result: Recorder writer thread (format v1) + recorder_test, Record/Stop button, --record; live 126 frames, 0 dropped, counts and calibration correct
 - Findings: progress file lagged again (prompt note); no media committed
 - Action: none
+
+## Iter 010 — 2026-11-15 16:51 — Phase 2 — KVS-07 — OK
+- Class: Standard — Estimate: 30 — Duration: 6
+- Result: RecordingPlayer (FrameSource over format v1) + playback_test, --play DIR, sidebar Playback index/total; C2.2 + C2.4 checks PASS, 4/4 ctests
+- Findings: none (a real recording sits in the worktree's gitignored recordings/; may block a non-force worktree remove at merge)
+- Action: none
