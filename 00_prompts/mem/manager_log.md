@@ -91,3 +91,15 @@
 - Result: kvs_export --format tum (layout, mm×5 depth, registered rgb, timestamps), refuses non-empty OUT_DIR; extracted RecordingReader from RecordingPlayer (playback_test still passes); C4.1 PASS
 - Findings: touched Phase 2 file recording_player.* (refactor, not a contract change) — possible merge overlap with Phase 3 only via CMakeLists.txt
 - Action: none
+
+## Iter 016 — 2026-11-15 17:12 — Phase 3 — KVS-11 — OK
+- Class: Complex (L) — Estimate: 60 — Duration: 7
+- Result: PointCloudView (VBO/shader/FBO) 3D panel, orbit/pan/zoom, Reset, point size, Save PLY, --ply; live PLY 182k points, synthetic playback cloud correct; C3.2 PASS
+- Findings: sidebar 14.9 FPS — worker showed main build also 15 FPS (Kinect colour camera halves rate in low light); mouse interaction verified by code review only (no headless drag)
+- Action: none
+
+## Iter 017 — 2026-11-15 17:16 — Phase 4 — KVS-15 — OK
+- Class: Standard — Estimate: 30 — Duration: 3
+- Result: exportOpen3d (Redwood layout, depth mm, intrinsic.json column-major from IR intrinsics) + CLI --format open3d; C4.1/C4.2 PASS, 6/6 ctests
+- Findings: none
+- Action: none
