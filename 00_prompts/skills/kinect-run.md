@@ -24,7 +24,8 @@ Any task that runs the app for verification, especially the Phase Review.
 
 ## Rules
 - Always wrap app runs in `timeout`. Never leave the viewer running in the foreground.
-- Default depth pipeline here is CPU: this host has no OpenCL ICD.
+- Default depth pipeline here is `cl` (OpenCL works since the nixpkgs update). The app disables VA-API in-process; raw `Protonect` needs `env LIBVA_DRIVER_NAME=bogus`.
+- Screenshots and recordings show the user's home: keep them in `00_prompts/mem/logs/` or `recordings/` (both gitignored). Never commit them.
 
 ## Failure Modes
 - `LIBUSB_ERROR_ACCESS` / "no device connected" while lsusb shows the sensor → udev rules missing (`nixosModules.kinectv2`): `needs-human`.

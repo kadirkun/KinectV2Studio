@@ -10,3 +10,10 @@ Create a basic desktop app that shows the Kinect v2 (Xbox One) sensor's streams 
 ## Constraints
 - Must build and run from `nix develop`.
 - libfreenect2 exposes colour, IR and depth (plus registration). It has no audio, accelerometer or body tracking.
+
+## Next (2026-11-15)
+- Recording, and export in known dataset formats.
+- 3D point cloud view.
+- README and docs.
+- Manager suggestions accepted with defaults: playback of recordings in the viewer, IR scaling fix, depth filter settings, `nix run` package. No CI.
+- Defaults: export TUM RGB-D and Open3D/Redwood; recordings keep raw 1080p colour + depth + IR + calibration (registration recomputed from calibration); point cloud works live and on playback; README plus `docs/`.
