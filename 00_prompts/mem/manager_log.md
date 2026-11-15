@@ -23,3 +23,9 @@
 - Result: KinectDevice thread live on real sensor (cl pipeline, ~19 FPS), sidebar info, 8 scenarios + gl pipeline PASS with fresh evidence; fixed exit segfault; forced TurboJPEG (VA-API broken on NVIDIA)
 - Findings: progress file lagged the work at mid-iteration check; IR panel looks dark (left for review). Host does have OpenCL now (plan.md says otherwise)
 - Action: none
+
+## Iter 005 — 2026-11-15 16:21 — Phase 1 — KVS-03 — FIXED
+- Class: Standard — Estimate: 30 — Duration: 5
+- Result: Registration::apply panel + depth hover readout (+ --hover X Y test flag); 6 scenarios PASS on real sensor, 29.9 FPS all streams
+- Findings: branch 2 commits unpushed (worker started before origin was added); progress file lagged again; IR dark by plan wording (linear 0–65535), not a defect
+- Action: pushed phase branch as-is
