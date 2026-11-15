@@ -92,6 +92,8 @@ CLI flags (invalid args print usage, exit 2):
 ## Related
 - `00_prompts/skills/kinect-run.md` -- how to run against the real sensor
 - `mem/specs/recording.md` -- recording format v1, Calibration, Recorder, RecordingPlayer
+- `README.md`, `docs/{usage,recording-format,export-formats,troubleshooting}.md` -- user docs (KVS-18). **When you
+  add or change a flag, the recording format or an export layout, update `docs/` too.**
 
 ## Last Updated
-2026-11-15 -- KVS-17
+2026-11-15 -- KVS-18
