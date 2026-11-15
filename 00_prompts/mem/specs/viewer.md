@@ -48,7 +48,7 @@ CLI flags (invalid args print usage, exit 2):
 
 `frame_convert` (frame_convert.h):
 - `depthToRgba(depth, minMm, maxMm)` -- linear map of [min, max] onto `COLORMAP_TURBO` (near = blue), clamped outside, 0 -> black; returns RGBA.
-- `irToRgba(ir, maxValue)` -- [0, maxValue] -> 0..255 grey, saturating; returns RGBA. UI uses maxValue 20000.
+- `irToRgba(ir, maxValue, gamma = 1)` -- grey = 255 * clamp(ir / maxValue, 0, 1)^gamma, saturating above maxValue; returns RGBA. UI uses maxValue 4500, gamma 0.5 (live indoor IR: median ~800, p99 ~4400; KVS-08).
 - `depthAt(depth, x, y)` -- mm at pixel, 0 when out of bounds.
 - `depthReadout(x, y, mm)` -- `"x, y: 1234 mm"` or `"x, y: —"` for 0.
 
@@ -80,4 +80,4 @@ CLI flags (invalid args print usage, exit 2):
 - `00_prompts/skills/kinect-run.md` -- how to run against the real sensor
 
 ## Last Updated
-2026-11-15 -- KVS-07
+2026-11-15 -- KVS-08
