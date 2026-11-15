@@ -79,3 +79,9 @@
 - Result: C2.1–C2.4 PASS, KVS-05..09 re-verified live (5 s recording, playback loop, IR readable), merged a4b01fb, worktree/branch removed
 - Findings: review notes landed as one commit for all tasks instead of one per task (prompt note)
 - Action: none; phases 3 and 4 now runnable in parallel
+
+## Iter 014 — 2026-11-15 17:09 — Phase 3 — KVS-10 — OK
+- Class: Standard — Estimate: 30 — Duration: 3
+- Result: point_cloud lib (buildPointCloud pinhole on IR intrinsics, binary PLY writer) + ctest with synthetic plane; C3.1 PASS
+- Findings: none
+- Action: none
