@@ -40,4 +40,44 @@
    frame indices (it moves). If the sensor is absent: same with a synthetic recording.
 5. Regression: full ctest passes; no-device and bad-arg paths unchanged.
 
+### Evidence (2026-11-15, this iteration)
+1. PASS -- `grep -q "class FrameSource" src/frame_source.h && nix develop --command ctest --test-dir build -R playback_test --output-on-failure` -> `C2.2 exit=0`; verbose run:
+   ```
+   frame 0 -> 4: 385 ms (recorded 400 ms)
+   playback fps: 12.2
+   rejected as expected: .../missing is not a recording (no readable recording.json)
+   rejected as expected: cannot read .../playback_test_..._bad/calibration.json
+   rejected as expected: .../frames.csv has no frames
+   rejected as expected: .../frames.csv: malformed row "0,x,a,b,c"
+   rejected as expected: .../recording.json: unsupported version (expected 1)
+   playback_test passed
+   ```
+2. PASS -- `./build/kinect_viewer --play /nonexistent; test $? -ne 0` -> `cannot play: /nonexistent is not a recording (no readable recording.json)`, `C2.4 exit=0` (player exit 1).
+3. PASS -- `./build/kinect_viewer --play recordings/kvs07-live --record /tmp/kvs07-x` -> usage, `exit=2`.
+4. PASS -- sensor present (`lsusb -d 045e:` -> `045e:02c4 Xbox NUI Sensor`).
+   `timeout 60 ./build/kinect_viewer --record recordings/kvs07-live --screenshot ... --frames 200` -> exit 0,
+   frames.csv 78 lines (77 frames), recording.json `frames: 77`, serial 044154341047, pipeline cl.
+   `timeout 60 ./build/kinect_viewer --play recordings/kvs07-live --screenshot 00_prompts/mem/logs/kvs07-play-{30,150}.png --frames {30,150}` -> both exit 0.
+   Screenshots (viewed, not committed): all four panels show the room, registered colour aligned with depth;
+   sidebar "Playback", `recordings/kvs07-live`, recorded serial/firmware/pipeline; `Frame: 25 / 77` at 30 UI
+   frames and `Frame: 7 / 77` at 150 (looped); FPS 30.0 at 150 frames (0.0 at 30: first 1 s window not done).
+5. PASS -- clean configure + build: 0 warnings; `ctest` -> `100% tests passed out of 4` (frame_convert, calibration,
+   recorder, playback). No-device: `bwrap ... --screenshot kvs07-nodev.png --frames 30` exit 0, screenshot shows
+   "No Kinect v2 detected" in sidebar and all panels. Bad arg `--bogus` -> exit 2.
+
 ## Report
+### Summary
+`RecordingPlayer` plays a format v1 recording as a `FrameSource` (recomputing undistorted + registered from
+calibration.json, real-time at recorded timestamps, looping); `kinect_viewer --play DIR` uses it and the sidebar
+shows Playback with frame index/total.
+### Files Changed
+- `src/recording_player.{h,cpp}` -- new `RecordingPlayer`, `PlaybackError`; static lib `recording_player`
+- `src/frame_source.h` -- `DeviceInfo` gains `playback`, `recording`, `frameIndex`, `frameCount`
+- `src/main.cpp` -- `--play DIR` (opened before GLFW; exit 1 on error), `--play` + `--record` = usage error, UI uses `const FrameSource&`
+- `src/viewer_ui.cpp` -- Playback sidebar block; Record button hidden during playback
+- `tests/playback_test.cpp`, `CMakeLists.txt` -- new ctest
+### Challenges & Resolutions
+- FPS assert failed at first: the playback FPS is a 1 s window and two 5-frame passes took < 1 s -> test waits 300 ms more.
+- `cv::FileStorage` logs an OpenCV ERROR line for a missing file -> check `is_regular_file` first.
+### Learnings
+- `libfreenect2::Frame(w, h, 4, mat.data)` wraps a cv::Mat without owning it, so `Registration::apply` works on decoded files.
