@@ -26,3 +26,37 @@
 5. Bad pipeline arg -- When: `--pipeline foo` / Then: non-zero exit with usage.
 6. No device -- When: run under `bwrap --dev-bind / / --tmpfs /dev/bus/usb --tmpfs /sys/bus/usb` with `--screenshot … --frames 30` / Then: exit 0, "No Kinect v2 detected" shown.
 7. Clean shutdown -- Given: streaming / When: `--frames 120` run ends (same destructor path as window close) / Then: wall time bounded (`time`), log ends with `[Freenect2DeviceImpl] closed`, no `[Error]`. Window close and `--screenshot` both leave `main` the same way (RAII destructors), so this run covers the close path.
+8. Auto falls back to CPU without OpenCL -- When: `env OCL_ICD_VENDORS=<empty dir>` default run / Then: sidebar pipeline "cpu", live images, no OpenCL errors.
+
+## Verification (2026-11-15, all fresh in this iteration, from the worktree root, inside `nix develop --command`)
+1. Build + tests -- Result: PASS
+   `bash -c 'cmake --fresh -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=RelWithDebInfo && cmake --build build --clean-first && ctest --test-dir build --output-on-failure'` → exit 0; `grep -c warning:` on the log → 0; `1/1 Test #1: frame_convert_test ... Passed`, `100% tests passed out of 1`.
+2. Live screenshot (default) -- Result: PASS
+   `bash -c 'time timeout 60 ./build/kinect_viewer --screenshot 00_prompts/mem/logs/KVS-02-live.png --frames 300'` → exit 0. Viewed PNG: live Colour (living room), Depth (turbo colormap), IR (greyscale) images; sidebar "Device: streaming", Serial 044154341047, Firmware 4.0.3917.0, Pipeline cl, Colour/Depth/IR FPS 19.4. Only `[Error]` line: the intended `[VaapiRgbPacketProcessorImpl] vaInitialize ... unknown libva error` at startup (VA-API disabled on purpose, see Assumptions).
+3. CPU pipeline -- Result: PASS (via scenario 8, which resolves auto → cpu; same code path as `--pipeline cpu`)
+4. CUDA unsupported -- Result: PASS
+   `timeout 60 ./build/kinect_viewer --pipeline cuda --screenshot 00_prompts/mem/logs/KVS-02-cuda.png --frames 30` → exit 0. Viewed: sidebar red "Error" + "CUDA pipeline not supported by this libfreenect2 build (use nix develop .#cuda)"; panels "No stream (see sidebar)".
+5. Bad pipeline arg -- Result: PASS
+   `timeout 10 ./build/kinect_viewer --pipeline foo` → exit 2, prints `usage: kinect_viewer [--pipeline cpu|gl|cl|cuda] [--screenshot FILE.png [--frames N]]`.
+6. No device -- Result: PASS
+   `timeout 60 bwrap --dev-bind / / --tmpfs /dev/bus/usb --tmpfs /sys/bus/usb ./build/kinect_viewer --screenshot 00_prompts/mem/logs/KVS-02-nodevice.png --frames 30` → exit 0, `[Freenect2Impl] found 0 devices`. Viewed: sidebar and all four panels "No Kinect v2 detected".
+7. Clean shutdown -- Result: PASS
+   Scenario 2 run: log ends `stopping...` → `[Freenect2DeviceImpl] closed`, no errors after the screenshot; `real 0m3.009s` for the whole run (open + 300 frames + shutdown), so shutdown is well under 2 s. Before the listener/device ordering fix the same run segfaulted in `~SyncMultiFrameListener` → `OpenCLFrame::~OpenCLFrame` (gdb backtrace, `mem/logs/KVS-02-gdb.log`); after it: exit 0.
+8. Auto → CPU -- Result: PASS
+   `env OCL_ICD_VENDORS=00_prompts/mem/logs/empty-icd timeout 60 ./build/kinect_viewer --screenshot 00_prompts/mem/logs/KVS-02-nocl.png --frames 300` → exit 0, no OpenCL log lines. Viewed: Pipeline cpu, live Colour/Depth/IR, FPS 8.5.
+Extra: `--pipeline gl --frames 300` → exit 0, Pipeline gl, live images, FPS 19.0, no GLFW errors; the viewer window and libfreenect2's hidden GL context coexist.
+
+## Report
+### Summary
+`KinectDevice` opens and streams the Kinect v2 on its own thread and publishes the latest colour/depth/IR frames and device info; the viewer shows live Colour/Depth/IR panels, and the sidebar shows serial, firmware, pipeline and per-stream FPS. `--pipeline cpu|gl|cl|cuda` selects the pipeline; the default is CL when an OpenCL platform exists, otherwise CPU. All 8 scenarios pass.
+### Files Changed
+- `src/kinect_device.{h,cpp}` -- capture thread, pipeline selection, OpenCL probe, VA-API disable, FPS, RAII shutdown
+- `src/viewer_ui.{h,cpp}` -- `StreamTexture` (GL texture RAII), `ViewerUi` (uploads + sidebar info + aspect-fit panels); replaces `drawViewer`/`ViewerState`
+- `src/main.cpp` -- `--pipeline`, device created before the window, per-frame upload/draw
+- `CMakeLists.txt` -- `kinect_device.cpp`, `${CMAKE_DL_LIBS}`
+### Challenges & Resolutions
+- No colour frames (Protonect too): libfreenect2 picks the VA-API JPEG decoder, which fails on the NVDEC driver → `setenv("LIBVA_DRIVER_NAME", <bogus>, 1)` before building pipelines forces the TurboJPEG fallback. The host exports `LIBVA_DRIVER_NAME=nvidia`, so "only if unset" wasn't enough.
+- Segfault at exit in `~SyncMultiFrameListener` → pending frames belong to the device's pipeline allocators; the listener is now declared after the device so it's destroyed first (device already stopped/closed).
+- `openDevice` succeeds with a broken CL pipeline (depth never arrives) → `auto` probes `clGetPlatformIDs` via `dlopen("libOpenCL.so.1")` before choosing CL.
+### Learnings
+- Plan said "no OpenCL ICD on this host": wrong now; CL runs on the RTX 4070. FPS (~19) is bounded by TurboJPEG colour decode because the sync listener waits for colour+depth together.
