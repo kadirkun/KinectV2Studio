@@ -40,4 +40,40 @@
 7. Interactive features (orbit/zoom/pan/reset/slider/Save PLY) -- `--hover` cannot drag; checked by code review of
    the input handling plus Save PLY path exercised via the same `savePly` function as `--ply`.
 
+## Verification (2026-11-15)
+1. PASS -- `nix develop --command ./build/kinect_viewer --help 2>&1 | grep -q -- --ply && echo C3.2-PASS` -> `C3.2-PASS`.
+2. PASS -- `cmake --build build --clean-first` -> 0 warning/error lines; `ctest` -> `100% tests passed out of 5`.
+3. PASS -- synthetic recording (`00_prompts/mem/logs/kvs11_synth.cpp`, throwaway: 10 frames, plane 1500 mm, rows
+   100-101 invalid, zero distortion, IR fx=fy=365.5 cx=257.1 cy=205.3) ->
+   `timeout 60 ./build/kinect_viewer --play recordings/kvs11-synth --ply …/kvs11-synth.ply --screenshot …/kvs11-synth.png --frames 60`
+   -> exit 0, `ply written: … (216064 points)` (= 512*424 - 2*512). Parsed with the throwaway
+   `logs/kvs11_plycheck.cpp`: header `ply|format binary_little_endian 1.0|element vertex 216064|property float x|
+   property float y|property float z|property uchar red|property uchar green|property uchar blue|end_header`, body
+   = 15 B/vertex, bbox min=(-1.053 -0.840 1.500) max=(1.044 0.895 1.500) (= pinhole of the corner pixel centres at
+   1.5 m), rgb0=(50 100 199) (BGR 200,100,50 through JPEG).
+4. PASS -- `bwrap … --tmpfs /dev/bus/usb --tmpfs /sys/bus/usb ./build/kinect_viewer --ply …/kvs11-nodev.ply --frames 30`
+   -> non-zero exit, stderr `no point cloud yet (no depth frames)`, no file written.
+5. PASS -- live (sensor 045e:02c4, usbfs 1000): `--ply …/kvs11-live.ply --screenshot …/kvs11-live.png --frames 150`
+   -> exit 0, `ply written: … (182327 points)`, bbox z 0.982..4.500 m. Screenshot: 3D panel shows the room
+   (wall, picture, TV, sofa) upright from the off-axis default view; 2D panels live. FPS 14.9: the `main` build in
+   the same conditions also shows 15.0 (evening light, colour exposure), so not caused by this task.
+6. PASS -- scenario 3 screenshot: 3D panel shows the plane at an angle with the invalid band as a gap; sidebar
+   "Playback", `Frame: 8 / 10`; the four 2D panels render.
+7. Code review only (no headless drag/click): left drag orbit, right/middle drag pan, wheel zoom when hovered,
+   Reset restores `Camera{}`, slider 1..10 px -> `glPointSize`; Save PLY calls the same `savePly` as `--ply`
+   (scenario 3/5) with `recordings/snapshots/<YYYYmmdd-HHMMSS>.ply`.
+
 ## Report
+### Summary
+`PointCloudView` draws the latest cloud (VBOs, shader, FBO) in a "3D" panel on the right half of the window with an
+orbit camera, Reset, point-size slider and Save PLY; `--ply FILE` writes the cloud after `--frames N`, live or `--play`.
+### Files Changed
+- `src/point_cloud_view.{h,cpp}` -- new: GL view, camera, input, panel
+- `src/main.cpp` -- `--ply`, `cloudOf` (RGBX -> BGRX), `savePly`, `localTimestamp`, 3D panel wiring
+- `src/viewer_ui.{h,cpp}` -- 2x2 grid in the left half; `cloudPanelRect`
+- `CMakeLists.txt` -- `point_cloud_view.cpp`, link `point_cloud`
+### Challenges & Resolutions
+- GL 3.3 entry points: `GL_GLEXT_PROTOTYPES` + `GLFW_INCLUDE_GLEXT`; glvnd's libOpenGL exports them, no loader needed.
+- The first default view (2 m) cropped the room; the eye now sits 3 m from a target 2 m ahead.
+### Learnings
+- python3 runs need approval in this harness; throwaway checks were compiled with g++ in `nix develop` instead.
