@@ -11,14 +11,14 @@
       forAllSystems = f: nixpkgs.lib.genAttrs systems (system: f system);
 
       # CUDA is unfree, so the CUDA variants need a nixpkgs instance that
-      # allows it. Kept narrow: only the CUDA packages are whitelisted.
+      # allows it. Kept narrow: only packages whose licences are all the CUDA
+      # EULA are allowed. (A name list broke whenever nixpkgs renamed CUDA
+      # packages, e.g. cuda_cccl -> cccl, libnvvm, cuda_crt.)
       pkgsFor = system: import nixpkgs {
         inherit system;
         config.allowUnfreePredicate = pkg:
-          builtins.elem (nixpkgs.lib.getName pkg) [
-            "cuda_cudart" "cuda_cccl" "cuda_nvcc" "cuda_profiler_api"
-            "cuda-merged" "libnpp" "libcublas"
-          ];
+          builtins.all (l: (l.shortName or "") == "CUDA EULA")
+            (nixpkgs.lib.toList (pkg.meta.license or [ ]));
       };
     in
     {
@@ -178,7 +178,40 @@ IF(FALSE)
             enableCUDA = true;
             stdenv = pkgs.cudaPackages.backendStdenv;
           };
+
+          # The viewer + exporter from this repo. The build sandbox has no
+          # network, so CMake's FetchContent gets Dear ImGui from the store.
+          kinect-viewer = pkgs.stdenv.mkDerivation {
+            pname = "kinect-viewer";
+            version = "0.1.0";
+            src = self;
+
+            nativeBuildInputs = with pkgs; [ cmake ninja pkg-config ];
+            buildInputs = with pkgs; [ libfreenect2 opencv glfw libGL ];
+
+            cmakeFlags = [
+              (pkgs.lib.cmakeFeature "FETCHCONTENT_SOURCE_DIR_IMGUI" "${pkgs.fetchFromGitHub {
+                owner = "ocornut";
+                repo = "imgui";
+                rev = "v1.93.0"; # keep in sync with GIT_TAG in CMakeLists.txt
+                hash = "sha256-SSrZe05l78C2nea80JmK6Xc8VPYdnRkrOVXG1sYo2VE=";
+              }}")
+            ];
+
+            meta = {
+              description = "Kinect v2 viewer, recorder and dataset exporter";
+              platforms = pkgs.lib.platforms.linux;
+              mainProgram = "kinect_viewer";
+            };
+          };
         });
+
+      apps = forAllSystems (system: {
+        default = {
+          type = "app";
+          program = nixpkgs.lib.getExe self.packages.${system}.kinect-viewer;
+        };
+      });
 
       devShells = forAllSystems (system:
         let

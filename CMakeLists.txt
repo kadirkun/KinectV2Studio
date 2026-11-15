@@ -114,3 +114,7 @@ target_compile_options(kvs_export PRIVATE -Wall -Wextra)
 
 # Named export_test_* so the C4.1 check (`ctest -R export_test`) runs it too.
 add_test(NAME export_test_cli COMMAND sh ${CMAKE_CURRENT_SOURCE_DIR}/tests/export_cli_test.sh $<TARGET_FILE:kvs_export>)
+
+# `nix build .#kinect-viewer` / `cmake --install`: just the two programs (no libs or headers).
+include(GNUInstallDirs)
+install(TARGETS kinect_viewer kvs_export RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR})

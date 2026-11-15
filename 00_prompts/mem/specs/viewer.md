@@ -27,6 +27,8 @@ nix develop --command bash -c 'cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=R
 ```
 Run: `nix develop --command ./build/kinect_viewer [flags]` (wrap checks in `timeout 60`; see skills/kinect-run.md).
 
+Package (flake.nix, KVS-17): `nix build .#kinect-viewer` gives `result/bin/{kinect_viewer,kvs_export}` (CMake `install(TARGETS ...)`), and `nix run . -- [flags]` runs the viewer (`apps.default`). There is no network in the sandbox, so Dear ImGui comes from `fetchFromGitHub` and is passed as `FETCHCONTENT_SOURCE_DIR_IMGUI`. **When you bump `GIT_TAG` in CMakeLists.txt, also bump `rev` and `hash` in flake.nix.** `packages.default` is still libfreenect2. The CUDA unfree allowance matches licence `shortName == "CUDA EULA"`, not package names, because nixpkgs renames CUDA packages. With the live sensor, `--frames 30` is shorter than start-up and only shows "Waiting for frames"; use about 200.
+
 CLI flags (invalid args print usage, exit 2):
 - `--pipeline cpu|gl|cl|cuda` -- depth pipeline. Default (`Auto`): `cl` if `clGetPlatformIDs` reports a platform, else `cpu`. `cuda` errors unless libfreenect2 was built with CUDA (`nix develop .#cuda`).
 - `--screenshot FILE` -- after N frames, `glReadPixels` the back buffer, write FILE with `cv::imwrite`, print `screenshot written: FILE (FBWxFBH, window WxH)`, exit 0 (1 if the write fails).
@@ -90,6 +92,8 @@ CLI flags (invalid args print usage, exit 2):
 ## Related
 - `00_prompts/skills/kinect-run.md` -- how to run against the real sensor
 - `mem/specs/recording.md` -- recording format v1, Calibration, Recorder, RecordingPlayer
+- `README.md`, `docs/{usage,recording-format,export-formats,troubleshooting}.md` -- user docs (KVS-18). **When you
+  add or change a flag, the recording format or an export layout, update `docs/` too.**
 
 ## Last Updated
-2026-11-15 -- KVS-13
+2026-11-15 -- KVS-18
