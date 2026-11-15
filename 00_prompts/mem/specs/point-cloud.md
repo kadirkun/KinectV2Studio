@@ -47,6 +47,8 @@ Combines with `--screenshot` (both at frame N) and `--play`.
   pitch 0.17 rad so depth is visible. Left drag orbits (pitch clamped ±1.55), right/middle drag pans in the view
   plane (scaled by distance), wheel zooms (×0.9 per notch, 0.1..20 m). Perspective FOV 1 rad vertical, near 0.05, far 50.
   FBO image is shown with flipped v (GL bottom-up).
+- Depth filter (sidebar Min/Max, `--depth-range`; see viewer.md) is applied by libfreenect2 to `undistorted`, so it
+  crops the cloud with no cloud-side code. Playback has no filter: the cloud shows everything recorded.
 - Synthetic check: a 1500 mm plane with 2 invalid rows and zero distortion plays back to 216064 points, bbox
   x -1.053..1.044, y -0.840..0.895, z 1.5 (KVS-11).
 
@@ -55,4 +57,4 @@ Combines with `--screenshot` (both at frame N) and `--play`.
 - `mem/specs/viewer.md` -- FrameSource, UI
 
 ## Last Updated
-2026-11-15 -- KVS-11
+2026-11-15 -- KVS-13

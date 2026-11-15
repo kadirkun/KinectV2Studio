@@ -8,7 +8,7 @@ mutex; the UI thread copies it, uploads GL textures and never blocks on the sens
 still opens and shows "No Kinect v2 detected". `--screenshot` renders N frames, saves the framebuffer and exits.
 
 ## Key Files
-- `CMakeLists.txt` -- build: OpenCV (core/imgproc/imgcodecs only), GLFW, OpenGL, libfreenect2 (pkg-config), Dear ImGui via FetchContent `v1.93.0`; targets `frame_convert`, `calibration`, `recorder`, `recording_player` (static libs), `kinect_viewer`, `*_test` ctests
+- `CMakeLists.txt` -- build: OpenCV (core/imgproc/imgcodecs only), GLFW, OpenGL, libfreenect2 (pkg-config), Dear ImGui via FetchContent `v1.93.0`; targets `frame_convert`, `calibration`, `recorder`, `recording_player`, `point_cloud` (static libs), `kinect_viewer`, `*_test` ctests (incl. `point_cloud_test`)
 - `src/main.cpp` -- CLI parsing, GLFW/ImGui sessions (RAII), frame loop, `--screenshot` / `--hover` check modes
 - `src/frame_source.h` -- `FrameSource` interface (`info`, `latestFrames`, `calibration`), `DeviceInfo`, `FrameSet`
 - `src/calibration.{h,cpp}` -- `Calibration` (IR + colour params), JSON `saveCalibration`/`loadCalibration`, `makeRegistration`; static lib `calibration`, tested by `tests/calibration_test.cpp`
@@ -92,4 +92,4 @@ CLI flags (invalid args print usage, exit 2):
 - `mem/specs/recording.md` -- recording format v1, Calibration, Recorder, RecordingPlayer
 
 ## Last Updated
-2026-11-15 -- KVS-12
+2026-11-15 -- KVS-13
