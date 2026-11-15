@@ -2,7 +2,6 @@
   "permissions": {
     "allow": [
       "Edit(/**)",
-      "Write(/**)",
       "Bash(git *)",
       "Bash(python3 /home/kai/Workspace/Hobbies/KinectV2Studio/00_prompts/loop.py *)",
       "Bash(python3 00_prompts/loop.py *)",
