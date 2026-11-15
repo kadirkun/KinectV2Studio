@@ -5,6 +5,7 @@
 #include <opencv2/imgproc.hpp>
 
 #include <chrono>
+#include <filesystem>
 #include <fstream>
 #include <sstream>
 
@@ -31,7 +32,8 @@ cv::Mat toFloat(const cv::Mat& m) {
 RecordingPlayer::RecordingPlayer(const std::string& dir) : dir_(dir) {
     cv::FileStorage meta;
     try {
-        meta.open(dir + "/recording.json", cv::FileStorage::READ | cv::FileStorage::FORMAT_JSON);
+        std::error_code ec;  // checked first: FileStorage logs an OpenCV error for a missing file
+        if (std::filesystem::is_regular_file(dir + "/recording.json", ec)) meta.open(dir + "/recording.json", cv::FileStorage::READ | cv::FileStorage::FORMAT_JSON);
     } catch (const cv::Exception&) {  // malformed JSON
     }
     if (!meta.isOpened()) throw PlaybackError(dir + " is not a recording (no readable recording.json)");

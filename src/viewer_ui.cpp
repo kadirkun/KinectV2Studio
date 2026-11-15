@@ -30,7 +30,7 @@ using Status = DeviceInfo::Status;
 bool drawRecording(const DeviceInfo& info, const RecordingStatus& rec) {
     bool clicked = false;
     ImGui::Separator();
-    if (info.status == Status::Streaming) {
+    if (info.status == Status::Streaming && !info.playback) {
         clicked = ImGui::Button(rec.active ? "Stop" : "Record", ImVec2(-1.0f, 0.0f));
     }
     if (rec.active) {
@@ -64,7 +64,14 @@ bool drawSidebar(const DeviceInfo& info, const RecordingStatus& rec, ImVec2 size
             ImGui::TextWrapped("%s", info.error.c_str());
             break;
         case Status::Streaming:
-            ImGui::TextUnformatted("Device: streaming");
+            if (info.playback) {
+                ImGui::TextUnformatted("Playback");
+                ImGui::TextWrapped("%s", info.recording.c_str());
+                ImGui::Text("Frame: %llu / %llu", static_cast<unsigned long long>(info.frameIndex + 1),
+                            static_cast<unsigned long long>(info.frameCount));
+            } else {
+                ImGui::TextUnformatted("Device: streaming");
+            }
             ImGui::Separator();
             ImGui::Text("Serial:   %s", info.serial.c_str());
             ImGui::Text("Firmware: %s", info.firmware.c_str());
