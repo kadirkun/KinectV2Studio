@@ -133,3 +133,9 @@
 - Result: C3.1/C3.2 PASS, KVS-10..13 re-verified live + synthetic, merged main (Phase 4) into branch: additive conflicts in CMakeLists.txt/memory.md resolved, 7/7 ctests after merge; merged 628c1a9
 - Findings: none (per-task review commits this time)
 - Action: none; Phase 5 runnable
+
+## Iter 023 — 2026-11-15 17:33 — Phase 5 — KVS-17 — ESCALATED
+- Class: Standard — Estimate: 30 — Duration: 2
+- Result: CMake install rule + WIP flake package/app (ImGui hash = lib.fakeHash); blocked: worker may not run `nix build`/`nix eval`/`nix flake prefetch`
+- Findings: allowlist from iter 001 only covers `nix develop *`; planning didn't anticipate packaging commands. Worker blocked correctly with WIP committed
+- Action: extending the allowlist was denied for the manager (needs user approval) → asked user

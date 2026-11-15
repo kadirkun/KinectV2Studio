@@ -35,3 +35,8 @@
 - Seen: 1 — iters 018/020
 - Observation: two parallel phases both open the single Kinect (libusb exclusive). It worked because their live runs didn't overlap; otherwise one gets "device busy" and may wrongly block or fail a review.
 - Suggestion: add a `{exclusive: kinect}` phase/skill tag and have loop.py hold a named lock (`loop.py lock kinect -- <cmd>`) around hardware runs; or have the manager not run two hardware phases at once.
+
+### planning_prompt.md § Output — permissions per planned task
+- Seen: 1 — iters 023
+- Observation: the worker allowlist was written for build/test only; a packaging task needs `nix build`/`nix eval`/`nix flake prefetch` and blocked.
+- Suggestion: planning should list the commands each phase needs and propose allowlist additions to the user up front.
