@@ -44,8 +44,14 @@ target_include_directories(calibration PUBLIC src)
 target_link_libraries(calibration PUBLIC opencv_core PkgConfig::FREENECT2)
 target_compile_options(calibration PRIVATE -Wall -Wextra)
 
+# Recording format v1 writer thread: no GL, no device.
+add_library(recorder STATIC src/recorder.cpp)
+target_include_directories(recorder PUBLIC src)
+target_link_libraries(recorder PUBLIC calibration opencv_imgproc opencv_imgcodecs)
+target_compile_options(recorder PRIVATE -Wall -Wextra)
+
 add_executable(kinect_viewer src/main.cpp src/kinect_device.cpp src/viewer_ui.cpp)
-target_link_libraries(kinect_viewer PRIVATE frame_convert calibration imgui opencv_imgcodecs PkgConfig::FREENECT2 ${CMAKE_DL_LIBS})
+target_link_libraries(kinect_viewer PRIVATE frame_convert calibration recorder imgui opencv_imgcodecs PkgConfig::FREENECT2 ${CMAKE_DL_LIBS})
 target_compile_options(kinect_viewer PRIVATE -Wall -Wextra)
 
 add_executable(frame_convert_test tests/frame_convert_test.cpp)
@@ -57,3 +63,8 @@ add_executable(calibration_test tests/calibration_test.cpp)
 target_link_libraries(calibration_test PRIVATE calibration)
 target_compile_options(calibration_test PRIVATE -Wall -Wextra -UNDEBUG)
 add_test(NAME calibration_test COMMAND calibration_test)
+
+add_executable(recorder_test tests/recorder_test.cpp)
+target_link_libraries(recorder_test PRIVATE recorder)
+target_compile_options(recorder_test PRIVATE -Wall -Wextra -UNDEBUG)
+add_test(NAME recorder_test COMMAND recorder_test)
