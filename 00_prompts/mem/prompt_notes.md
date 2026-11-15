@@ -22,6 +22,6 @@
 - Suggestion: say "the path `loop.py worktree N` prints" instead of `.worktrees/{branch}`.
 
 ### prompt.md § Progress Reporting — invented timestamps
-- Seen: 3 — iters 002, 004, 005
+- Seen: 4 — iters 002, 004, 005, 009
 - Observation: (004, 005) the progress file stayed at the 'task file' step while the code, tests and commits moved on — updated only at start and end. (002) the worker wrote clock times (16:10, 16:20, 16:25) that were ~30 min ahead of real time; the iteration ended 15:54. It never ran `date`.
 - Suggestion: "Get times from `date +%H:%M`; never estimate them." and tie the progress update to each step commit: "every step commit is followed by a one-line progress update".

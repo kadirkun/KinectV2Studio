@@ -49,3 +49,9 @@
 - Result: calibration.{h,cpp} + calibration_test, FrameSource interface, FrameSet undistorted + timestampMs; live screenshot OK; C2.1 check PASS
 - Findings: none (contract signatures exact, contracts.md untouched, pushed)
 - Action: none
+
+## Iter 009 — 2026-11-15 16:45 — Phase 2 — KVS-06 — OK
+- Class: Standard — Estimate: 30 — Duration: 6
+- Result: Recorder writer thread (format v1) + recorder_test, Record/Stop button, --record; live 126 frames, 0 dropped, counts and calibration correct
+- Findings: progress file lagged again (prompt note); no media committed
+- Action: none
