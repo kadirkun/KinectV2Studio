@@ -53,3 +53,19 @@ PASS -- `nix develop --command bash -c 'rm -rf build && cmake -S . -B build -G N
 5. PASS -- A/B/C screenshots show "Depth filter" with Min (m)/Max (m) above the fold; `logs/R3-synth.png` (`--play`)
    shows Playback info and no Depth filter section.
 - Verdict: PASS. Slider dragging not checked headlessly (same `setDepthConfig` path as `--depth-range`).
+
+## KVS-13 -- Specs (no task file: spec-only task)
+PASS -- `mem/specs/point-cloud.md` exists, is listed in memory.md's Spec Index, and matches the code and this review:
+C3.1/C3.2 interfaces, PLY header, back-projection, camera defaults, the synthetic check figures (216064 points,
+same bbox as above). `mem/specs/viewer.md` documents `--ply` (l.33), `--depth-range` (l.40), the Depth filter
+section (l.70) and the 3D panel layout (l.79); `--help` lists the same flags. Note for Phase 5: `--help` prints usage
+and exits 2 (it is handled as an unknown argument).
+
+## Phase-level checks
+- Phase 2 contract checks still pass: `ctest -R "point_cloud_test|calibration_test|playback_test|recorder_test"` ->
+  `100% tests passed out of 4` (C2.1, C2.2, C2.3); `grep -q "class FrameSource" src/frame_source.h` -> ok (C2.2);
+  `./build/kinect_viewer --play /nonexistent` -> non-zero (C2.4 PASS).
+- `git diff main -- 00_prompts/mem/contracts.md` -> empty: no provides line changed, no deviations needed.
+
+## Result
+All tasks PASS -> merge.
