@@ -8,4 +8,4 @@
 - Check the depth hover readout headlessly: add `--hover X Y` to a `--screenshot` run. X Y are **window** coordinates, not screenshot pixels (here window 1102x681 vs framebuffer 1487x919; the "screenshot written" line prints both).
 
 ## Spec Index
-_(none yet — KVS-04 adds mem/specs/viewer.md)_
+- mem/specs/viewer.md -- kinect_viewer: build/run, CLI flags, KinectDevice threading, frame_convert, UI layout
