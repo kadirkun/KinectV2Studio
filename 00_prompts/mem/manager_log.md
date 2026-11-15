@@ -151,3 +151,9 @@
 - Result: README (73 lines: hardware, NixOS module, nix run, dev build) + docs/ usage, recording-format, export-formats, troubleshooting (382 lines total)
 - Findings: privacy check clean (no serial, paths or names)
 - Action: none
+
+## Iter 026 — 2026-11-15 17:45 — Phase 5 — KVS-R5 — OK
+- Class: Review — Estimate: 45 — Duration: 7
+- Result: C5.1 from a clean clone, `nix run . -- --help`, flake check, all 9 flags documented, 13 doc links resolve, doc commands run live; merged 4de45c9
+- Findings: `ldd` not in the worker allowlist (worked around via nix develop)
+- Action: none — all phases complete; run 2 used 19 of 20 iterations
