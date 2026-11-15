@@ -20,11 +20,30 @@
 - Host is little-endian (x86_64); writePly writes native floats, guarded by a compile-time check.
 
 ## Proof Scenarios
+Scenarios 1-3 are `testPlane`, `testPly`, `testWriteFailure` in `tests/point_cloud_test.cpp`; scenario 4 runs them.
 1. Plane at known depth -- Given: undistorted all 1500 mm except a row of zeros and a NaN, registered BGR (10,20,30)
    with one unmapped pixel / When: buildPointCloud / Then: count = 512*424 - invalid, every z = 1.5, x/y at sampled
-   pixels equal the pinhole formula, rgb = (30,20,10), unmapped pixel black / Result: pending
+   pixels equal the pinhole formula, rgb = (30,20,10), unmapped pixel black / Result: PASS (via scenario 4)
+   Red-green: swapping to `colour[c][0], [1], [2]` -> `Assertion 'cloud.rgb[i] == cv::Vec3b(30, 20, 10)' failed`,
+   `0% tests passed, 1 tests failed out of 1` (exit 8); restored -> `100% tests passed out of 5` (exit 0).
 2. Binary PLY -- Given: that cloud / When: writePly then read back / Then: header is binary_little_endian with
-   x y z red green blue and N vertices, file size = header + 15*N, first vertex bytes equal cloud[0] / Result: pending
-3. Write failure -- Given: path in a missing dir / When: writePly / Then: returns false / Result: pending
-4. Contract C3.1 check -- `nix develop --command ctest --test-dir build -R point_cloud_test --output-on-failure`
-   exits 0 / Result: pending
+   x y z red green blue and N vertices, file size = header + 15*N, first vertex bytes equal cloud[0] / Result: PASS (via 4)
+3. Write failure -- Given: path in a missing dir / When: writePly / Then: returns false / Result: PASS (via 4)
+4. Contract C3.1 check -- Result: PASS
+   `nix develop --command ctest --test-dir build -R point_cloud_test --output-on-failure`
+   `1/1 Test #5: point_cloud_test ................. Passed 0.04 sec` / `100% tests passed out of 1`
+   Full suite (`cmake --build build && ctest --test-dir build --output-on-failure`): `100% tests passed out of 5`, exit 0;
+   build log has no compiler warnings.
+
+## Report
+### Summary
+Added static lib `point_cloud` (`buildPointCloud`, `writePly`) matching contract C3.1, plus `point_cloud_test`.
+### Files Changed
+- `src/point_cloud.{h,cpp}` -- PointCloud, pinhole back-projection (libfreenect2 getPointXYZ convention), binary PLY
+- `tests/point_cloud_test.cpp` -- synthetic 1500 mm plane, PLY layout, write failure
+- `CMakeLists.txt` -- `point_cloud` lib + `point_cloud_test`
+### Challenges & Resolutions
+- Contract signature has no colour-order flag, but `KinectDevice` can publish RGBX -> input is defined as BGRX; KVS-11
+  converts RGBX (`!colourIsBgr`) before calling.
+### Learnings
+- none cross-cutting
