@@ -67,3 +67,9 @@
 - Result: IR scaling max 4500 + gamma 0.5 with test; live screenshot readable (checked by manager), 30.1 FPS
 - Findings: none
 - Action: none
+
+## Iter 012 — 2026-11-15 17:01 — Phase 2 — KVS-09 — OK
+- Class: Trivial — Estimate: 10 — Duration: 1
+- Result: recording.md (82 lines) covers format v1, Calibration, Recorder, RecordingPlayer; viewer.md links it; Spec Index updated
+- Findings: none
+- Action: none
