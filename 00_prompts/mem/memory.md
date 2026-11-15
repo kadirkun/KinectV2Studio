@@ -10,4 +10,4 @@
 ## Spec Index
 - mem/specs/viewer.md -- kinect_viewer: build/run, CLI flags, KinectDevice threading, frame_convert, UI layout
 - mem/specs/recording.md -- recording format v1, Calibration (calibration.json, makeRegistration), Recorder (queue, writer thread, drop counting), RecordingPlayer (playback timing, loop)
-- mem/specs/point-cloud.md -- buildPointCloud (pinhole on IR intrinsics, BGRX input), binary PLY writer
+- mem/specs/point-cloud.md -- buildPointCloud (pinhole on IR intrinsics, BGRX input), binary PLY writer, PointCloudView (3D panel, orbit camera, FBO), --ply, Save PLY
