@@ -30,3 +30,32 @@ Proof scenarios re-run (`ctest --test-dir build -R 'export_test|playback_test' -
 3. No overwrite + bad recording -- PASS: `rejected as expected: .../open3d exists and is not an empty directory`.
 4. CLI -- PASS: `5: exported 5 frames to .../open3d_cli (open3d)`; `6: export_cli_test passed`.
 5. C4.1/C4.2 check -- PASS (above).
+
+## KVS-16 -- dataset-export spec -- PASS
+`mem/specs/dataset-export.md` exists, is in the memory.md Spec Index, and matches the real outputs below: TUM index files
+have 3 header comment lines, intrinsics.txt 2 comment lines + `512 424 fx fy cx cy`, Open3D `color/000000.jpg`,
+intrinsic.json shape, exit codes 0/1/2, `--help` exit 0, usage text.
+
+## Phase checks (task line)
+1. Real 5 s recording (sensor present: `lsusb` -> `045e:02c4 Xbox NUI Sensor`, no other process using it) -- PASS:
+   `timeout 60 ./build/kinect_viewer --record <ROOT>/00_prompts/mem/logs/KVS-R4-rec5s --screenshot …/KVS-R4-rec.png --frames 800`
+   -> exit 0, `recording finished: …/KVS-R4-rec5s (71 frames, 0 dropped)`, pipeline cl, serial 044154341047;
+   timestamps 716337..721004 ms (4.7 s); colour/depth/ir 71 files each, frames.csv 72 lines.
+2. Export both formats (`ROOT/00_prompts/mem/logs/KVS-R4-export.sh`) -- PASS:
+   `exported 71 frames to …/KVS-R4-tum (tum)` exit 0; `exported 71 frames to …/KVS-R4-open3d (open3d)` exit 0.
+3. Frame counts match the recording (71) -- PASS: `tum rgb=71 depth=71 assoc=71 rgb.txt=71 depth.txt=71`, `open3d color=71 depth=71`.
+4. TUM depth = recording mm × 5 at sampled pixels -- PASS (`KVS-R4-check/run.sh`, exit 0):
+   `sampled 72633 px (59657 valid): TUM != round(undistorted*5): 0, Open3D != round(undistorted): 0`
+   (every 13th row × 17th column of all 71 frames; undistorted = recording depth recomputed from calibration.json, see
+   dataset-export.md). At the principal point: `raw depth png=4226 mm, undistorted=4226.0 mm, TUM=21130 (=x5.000), Open3D=4226`.
+   Against the raw distorted depth png: `TUM within 2% of raw recorded mm*5: 55177/56254` -- the rest are pixels moved by undistortion (by design).
+5. Timestamps strictly increasing -- PASS: `associations rows=71 recording frames=71 timestamp violations=0 first=716.337000 last=721.004000`
+   (each = frames.csv timestamp_ms / 1000, rgb time == depth time).
+6. Open3D intrinsic matrix = calibration fx, fy, cx, cy -- PASS: calibration.json ir `fx 366.80218505859375, fy 366.80218505859375,
+   cx 259.39190673828125, cy 208.67390441894531`; intrinsic.json `[366.802185, 0, 0, 0, 366.802185, 0, 259.391907, 208.673904, 1]`
+   (9 significant digits, column-major); TUM intrinsics.txt `512 424 366.802185 366.802185 259.391907 208.673904`.
+7. Bad input dir exits non-zero with a message -- PASS: `--format tum /nonexistent OUT` and `--format open3d /nonexistent OUT` ->
+   `kvs_export: /nonexistent is not a recording (no readable recording.json)`, exit 1, OUT not created; one positional -> usage, exit 2.
+
+## Verdict
+All pass. Merging phase 4.
