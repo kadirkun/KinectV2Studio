@@ -26,7 +26,28 @@ constexpr const char* kNoDevice = "No Kinect v2 detected";
 
 using Status = DeviceInfo::Status;
 
-void drawSidebar(const DeviceInfo& info, ImVec2 size) {
+// Record/Stop button (only while streaming) and recording state. Returns true when the button was clicked.
+bool drawRecording(const DeviceInfo& info, const RecordingStatus& rec) {
+    bool clicked = false;
+    ImGui::Separator();
+    if (info.status == Status::Streaming) {
+        clicked = ImGui::Button(rec.active ? "Stop" : "Record", ImVec2(-1.0f, 0.0f));
+    }
+    if (rec.active) {
+        ImGui::TextColored(kWarn, "REC");
+        ImGui::SameLine();
+        ImGui::TextWrapped("%s", rec.dir.c_str());
+        ImGui::Text("Frames:  %llu", static_cast<unsigned long long>(rec.written));
+        ImGui::Text("Dropped: %llu", static_cast<unsigned long long>(rec.dropped));
+    }
+    if (!rec.error.empty()) {
+        ImGui::TextColored(kWarn, "Recording error");
+        ImGui::TextWrapped("%s", rec.error.c_str());
+    }
+    return clicked;
+}
+
+bool drawSidebar(const DeviceInfo& info, const RecordingStatus& rec, ImVec2 size) {
     ImGui::SetNextWindowPos(ImVec2(0, 0));
     ImGui::SetNextWindowSize(size);
     ImGui::Begin("KinectV2Studio", nullptr, kFixed);
@@ -54,7 +75,9 @@ void drawSidebar(const DeviceInfo& info, ImVec2 size) {
             ImGui::Text("IR FPS:     %5.1f", info.irFps);
             break;
     }
+    const bool clicked = drawRecording(info, rec);
     ImGui::End();
+    return clicked;
 }
 
 void drawCentredText(const char* msg, bool warn) {
@@ -165,9 +188,9 @@ void ViewerUi::update(const FrameSet& frames) {
     registered_.upload(frames.registered, frames.colourIsBgr);
 }
 
-void ViewerUi::draw(const DeviceInfo& info) const {
+bool ViewerUi::draw(const DeviceInfo& info, const RecordingStatus& recording) const {
     const ImVec2 display = ImGui::GetIO().DisplaySize;
-    drawSidebar(info, ImVec2(kSidebarWidth, display.y));
+    const bool recordClicked = drawSidebar(info, recording, ImVec2(kSidebarWidth, display.y));
 
     // 2x2 grid of panels to the right of the sidebar.
     const float w = (display.x - kSidebarWidth) * 0.5f;
@@ -179,4 +202,5 @@ void ViewerUi::draw(const DeviceInfo& info) const {
         const ImVec2 pos(kSidebarWidth + (i % 2) * w, (i / 2) * h);
         drawPanel(titles[i], *textures[i], textures[i] == &depth_ ? depthMm_ : none, info, pos, ImVec2(w, h));
     }
+    return recordClicked;
 }

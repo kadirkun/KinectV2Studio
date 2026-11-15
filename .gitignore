@@ -9,4 +9,5 @@ result
 .direnv/
 00_prompts/.loop.lock
 build/
+recordings/
 00_prompts/mem/manager/todo.before*

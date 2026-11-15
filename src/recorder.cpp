@@ -64,6 +64,8 @@ Recorder::~Recorder() {
     } catch (const std::exception& e) {  // never throw from a destructor; frames are already on disk
         std::fprintf(stderr, "recorder: %s\n", e.what());
     }
+    std::printf("recording finished: %s (%llu frames, %llu dropped)\n", dir_.c_str(),
+                static_cast<unsigned long long>(written_), static_cast<unsigned long long>(dropped_));
 }
 
 void Recorder::push(const FrameSet& frames) {
