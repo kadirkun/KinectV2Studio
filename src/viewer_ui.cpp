@@ -1,6 +1,7 @@
 #include "viewer_ui.h"
 
 #include "frame_convert.h"
+#include "kinect_device.h"
 
 #include <GLFW/glfw3.h>
 #include <imgui.h>
@@ -50,7 +51,23 @@ bool drawRecording(const DeviceInfo& info, const RecordingStatus& rec) {
     return clicked;
 }
 
-bool drawSidebar(const DeviceInfo& info, const RecordingStatus& rec, ImVec2 size) {
+// Min/max depth sliders and filter checkboxes. Returns true when an edit finished: sliders report on
+// release, so dragging doesn't restart the stream every frame.
+bool drawDepthConfig(DepthConfig& config) {
+    constexpr float kMinGapM = 0.1f;
+    constexpr ImGuiSliderFlags kClamp = ImGuiSliderFlags_AlwaysClamp;
+    ImGui::Separator();
+    ImGui::TextUnformatted("Depth filter");
+    ImGui::SliderFloat("Min (m)", &config.MinDepth, kDepthLimitMinM, config.MaxDepth - kMinGapM, "%.2f", kClamp);
+    bool changed = ImGui::IsItemDeactivatedAfterEdit();
+    ImGui::SliderFloat("Max (m)", &config.MaxDepth, config.MinDepth + kMinGapM, kDepthLimitMaxM, "%.2f", kClamp);
+    changed |= ImGui::IsItemDeactivatedAfterEdit();
+    changed |= ImGui::Checkbox("Bilateral filter", &config.EnableBilateralFilter);
+    changed |= ImGui::Checkbox("Edge-aware filter", &config.EnableEdgeAwareFilter);
+    return changed;
+}
+
+UiActions drawSidebar(const DeviceInfo& info, const RecordingStatus& rec, DepthConfig* depthConfig, ImVec2 size) {
     ImGui::SetNextWindowPos(ImVec2(0, 0));
     ImGui::SetNextWindowSize(size);
     ImGui::Begin("KinectV2Studio", nullptr, kFixed);
@@ -85,9 +102,13 @@ bool drawSidebar(const DeviceInfo& info, const RecordingStatus& rec, ImVec2 size
             ImGui::Text("IR FPS:     %5.1f", info.irFps);
             break;
     }
-    const bool clicked = drawRecording(info, rec);
+    UiActions actions;
+    if (depthConfig && info.status == Status::Streaming && !info.playback) {
+        actions.depthConfigChanged = drawDepthConfig(*depthConfig);
+    }
+    actions.recordClicked = drawRecording(info, rec);
     ImGui::End();
-    return clicked;
+    return actions;
 }
 
 void drawCentredText(const char* msg, bool warn) {
@@ -198,12 +219,12 @@ void ViewerUi::update(const FrameSet& frames) {
     registered_.upload(frames.registered, frames.colourIsBgr);
 }
 
-bool ViewerUi::draw(const DeviceInfo& info, const RecordingStatus& recording) const {
+UiActions ViewerUi::draw(const DeviceInfo& info, const RecordingStatus& recording, DepthConfig* depthConfig) const {
     const ImVec2 display = ImGui::GetIO().DisplaySize;
-    const bool recordClicked = drawSidebar(info, recording, ImVec2(kSidebarWidth, display.y));
+    const UiActions actions = drawSidebar(info, recording, depthConfig, ImVec2(kSidebarWidth, display.y));
 
-    // 2x2 grid of panels to the right of the sidebar.
-    const float w = (display.x - kSidebarWidth) * 0.5f;
+    // 2x2 grid of panels in the left half of the area right of the sidebar; the right half is the 3D panel.
+    const float w = (display.x - kSidebarWidth) * 0.25f;
     const float h = display.y * 0.5f;
     const char* titles[4] = {"Colour", "Depth", "IR", "Registered"};
     const StreamTexture* textures[4] = {&colour_, &depth_, &ir_, &registered_};
@@ -212,5 +233,12 @@ bool ViewerUi::draw(const DeviceInfo& info, const RecordingStatus& recording) co
         const ImVec2 pos(kSidebarWidth + (i % 2) * w, (i / 2) * h);
         drawPanel(titles[i], *textures[i], textures[i] == &depth_ ? depthMm_ : none, info, pos, ImVec2(w, h));
     }
-    return recordClicked;
+    return actions;
+}
+
+void ViewerUi::cloudPanelRect(ImVec2& pos, ImVec2& size) {
+    const ImVec2 display = ImGui::GetIO().DisplaySize;
+    const float half = (display.x - kSidebarWidth) * 0.5f;
+    pos = ImVec2(kSidebarWidth + half, 0.0f);
+    size = ImVec2(half, display.y);
 }

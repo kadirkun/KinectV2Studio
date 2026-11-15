@@ -1,7 +1,10 @@
-// ImGui layout of the viewer: a sidebar and the four stream panels, plus the GL textures they show.
+// ImGui layout of the viewer: a sidebar, the four stream panels (plus their GL textures) and the 3D panel's place.
 #pragma once
 
 #include "frame_source.h"
+
+#include <imgui.h>
+#include <libfreenect2/libfreenect2.hpp>
 
 // One GL texture holding the latest image of a stream. Needs a current GL context for its lifetime.
 class StreamTexture {
@@ -30,13 +33,22 @@ struct RecordingStatus {
     std::string error;  // last start/write error, shown even when not recording
 };
 
+// What the user did in the sidebar this frame.
+struct UiActions {
+    bool recordClicked = false;       // Record/Stop button
+    bool depthConfigChanged = false;  // a depth filter edit finished (slider released, checkbox toggled)
+};
+
 class ViewerUi {
 public:
     // Uploads frames newer than the ones already shown.
     void update(const FrameSet& frames);
     // Draws one frame of UI filling the whole display. Call between ImGui::NewFrame and ImGui::Render.
-    // Returns true when the Record/Stop button was clicked.
-    bool draw(const DeviceInfo& info, const RecordingStatus& recording) const;
+    // depthConfig: the live device's depth settings, edited in place by the sidebar; nullptr (playback) hides them.
+    UiActions draw(const DeviceInfo& info, const RecordingStatus& recording,
+                   libfreenect2::Freenect2Device::Config* depthConfig) const;
+    // Where the 3D panel (PointCloudView) goes: the right half of the area beside the sidebar.
+    static void cloudPanelRect(ImVec2& pos, ImVec2& size);
 
 private:
     std::uint64_t shownId_ = 0;

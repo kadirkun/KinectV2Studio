@@ -16,11 +16,18 @@
 #include <mutex>
 #include <string>
 #include <thread>
+#include <utility>
 
 enum class Pipeline { Auto, Cpu, Gl, Cl, Cuda };
 
 // Parses a --pipeline value: cpu|gl|cl|cuda. Returns false on anything else.
 bool parsePipeline(const char* name, Pipeline& out);
+
+// Depth processing settings: MinDepth/MaxDepth (metres), bilateral and edge-aware filters.
+using DepthConfig = libfreenect2::Freenect2Device::Config;
+// Range offered for MinDepth/MaxDepth (sidebar sliders, --depth-range); the sensor itself reads ~0.5-4.5 m.
+constexpr float kDepthLimitMinM = 0.1f;
+constexpr float kDepthLimitMaxM = 8.0f;
 
 class KinectDevice : public FrameSource {
 public:
@@ -35,6 +42,10 @@ public:
     DeviceInfo info() const override;
     bool latestFrames(FrameSet& out) const override;
     Calibration calibration() const override;
+
+    // Requests new depth settings; any thread. libfreenect2's setConfiguration races its depth processing
+    // thread, so the capture thread applies the latest request by restarting the stream (~a second).
+    void setDepthConfig(const DepthConfig& config);
 
 private:
     struct FpsCounter {
@@ -58,10 +69,12 @@ private:
     std::unique_ptr<libfreenect2::Registration> registration_;  // capture thread only, built after start()
     bool started_ = false;  // touched by the capture thread, read after join
 
-    mutable std::mutex mutex_;  // guards info_, frames_ and calibration_
+    mutable std::mutex mutex_;  // guards info_, frames_, calibration_ and the pending depth config
     DeviceInfo info_;
     FrameSet frames_;
     Calibration calibration_;
+    DepthConfig pendingConfig_;
+    bool configPending_ = false;
 
     std::atomic<bool> stop_{false};
     std::thread thread_;
