@@ -7,7 +7,7 @@ registered colour from `calibration.json`; the export writes the registered 512x
 it is aligned to, so the IR camera intrinsics apply to both images.
 
 ## Key Files
-- `src/dataset_export.{h,cpp}` -- `exportTum`, `ExportError`; static lib `dataset_export` (links `recording_reader`)
+- `src/dataset_export.{h,cpp}` -- `exportTum`, `exportOpen3d`, `ExportError`; static lib `dataset_export` (links `recording_reader`)
 - `tools/kvs_export.cpp` -- CLI: argument parsing, exit codes, error messages; binary `kvs_export`
 - `tests/export_test.cpp` -- synthetic 5-frame recording -> TUM and Open3D: layout, timestamps, depth ×5 / mm, colour,
   intrinsics vs calibration.json, refuses non-empty out dir / bad recording / non-increasing timestamps (TUM);
@@ -57,4 +57,4 @@ the IR intrinsics, 9 significant digits (contract C4.2); load with `o3d.io.read_
 - `mem/specs/recording.md` -- format v1, `RecordingReader`, calibration.json
 
 ## Last Updated
-2026-11-15 -- KVS-15
+2026-11-15 -- KVS-16 (checked against code after KVS-15)
