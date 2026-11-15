@@ -19,11 +19,28 @@
 
 ## Proof Scenarios
 1. C2.1 round trip -- Given: a Calibration with distinct non-trivial values in every field / When: saveCalibration then
-   loadCalibration / Then: every field is bit-equal; load of a missing file and of a file without `ir` returns false.
-   `nix develop --command ctest --test-dir build -R calibration_test --output-on-failure` -> exit 0
-2. makeRegistration works -- Given: a Calibration with plausible Kinect values / When: makeRegistration + apply on a
-   synthetic constant depth / Then: undistorted has non-zero depth near the centre (in calibration_test).
-3. Build clean -- full build + all ctests pass, no new warnings.
-4. Live: `--screenshot` with the sensor still shows all four panels and FPS > 0 (FrameSource refactor did not break capture).
+   loadCalibration / Then: every field is bit-equal; load of a missing file, a file without `ir`, and malformed JSON
+   returns false and leaves the struct untouched. / Result: PASS
+   `nix develop --command ctest --test-dir build -R calibration_test --output-on-failure` -> exit=0, `100% tests passed out of 1`
+2. makeRegistration works -- Given: plausible Kinect values / When: makeRegistration + apply on constant 1000 mm depth /
+   Then: undistorted centre pixel == 1000 mm (`testRegistration` in calibration_test). / Result: PASS (same run as 1)
+3. Build clean -- `nix develop --command bash -c 'cmake --build build && ctest --test-dir build --output-on-failure'`
+   -> exit=0, no `warning:` lines in the log, `100% tests passed out of 2`. / Result: PASS
+4. Live -- `nix develop --command timeout 60 ./build/kinect_viewer --screenshot 00_prompts/mem/logs/KVS-05-viewer.png --frames 120`
+   -> exit=0, `screenshot written: ... (1487x919, window 1102x681)`; screenshot shows Colour/Depth/IR/Registered live,
+   sidebar serial 044154341047, pipeline cl, FPS 18.9 on all streams; clean stop/close in the log. / Result: PASS
 
 ## Report
+### Summary
+Added `Calibration` (JSON save/load via cv::FileStorage, `makeRegistration`) and the `FrameSource` interface; `KinectDevice`
+implements it, publishes its calibration after `start()`, and `FrameSet` now carries `undistorted` and `timestampMs`.
+### Files Changed
+- `src/calibration.{h,cpp}` -- new: struct, save/load (one field table drives both), makeRegistration
+- `src/frame_source.h` -- new: `DeviceInfo`, `FrameSet` (moved from kinect_device.h, + undistorted, timestampMs), `FrameSource`
+- `src/kinect_device.{h,cpp}` -- implements FrameSource; `calibration()`; registration via makeRegistration
+- `src/viewer_ui.h` -- includes frame_source.h instead of kinect_device.h
+- `tests/calibration_test.cpp`, `CMakeLists.txt` -- `calibration` static lib + `calibration_test`
+### Challenges & Resolutions
+- `cv::Exception` undeclared with only `<opencv2/core/persistence.hpp>` -> include `<opencv2/core.hpp>`.
+### Learnings
+- libfreenect2 `Frame::timestamp` is in 0.125 ms units (device clock), not 0.1 ms.
