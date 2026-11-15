@@ -23,3 +23,10 @@ Proof scenarios re-run (`ctest --test-dir build -R 'export_test|playback_test' -
    `... missing is not a recording (no readable recording.json)`, `... timestamps not strictly increasing at row 1`.
 6. CLI exit codes -- PASS: `export_cli_test passed`; `exported 5 frames to .../tum_cli (tum)`; `kvs_export --help` -> exit 0.
 7. C4.1 check -- PASS (above).
+
+## KVS-15 -- Open3D/Redwood export -- PASS
+1. Export layout -- PASS: `export_test passed` (Open3D block: 5 color + 5 depth, type/size, depth == 1000+i, colour ±3).
+2. intrinsic.json vs calibration.json (C4.2) -- PASS: `5: open3d intrinsic_matrix = [365.5 0 0 0 365.5 0 257.1 205.3 1]`.
+3. No overwrite + bad recording -- PASS: `rejected as expected: .../open3d exists and is not an empty directory`.
+4. CLI -- PASS: `5: exported 5 frames to .../open3d_cli (open3d)`; `6: export_cli_test passed`.
+5. C4.1/C4.2 check -- PASS (above).
