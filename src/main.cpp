@@ -1,0 +1,140 @@
+// kinect_viewer entry point: CLI flags, GLFW window, ImGui frame loop, --screenshot check mode.
+#include "viewer_ui.h"
+
+#include <GLFW/glfw3.h>
+#include <imgui.h>
+#include <imgui_impl_glfw.h>
+#include <imgui_impl_opengl3.h>
+#include <libfreenect2/libfreenect2.hpp>
+#include <opencv2/core.hpp>
+#include <opencv2/imgcodecs.hpp>
+#include <opencv2/imgproc.hpp>
+
+#include <cstdio>
+#include <cstdlib>
+#include <cstring>
+#include <string>
+
+namespace {
+
+struct Options {
+    std::string screenshot;  // empty = interactive
+    int frames = 60;
+};
+
+void printUsage() {
+    std::fprintf(stderr,
+                 "usage: kinect_viewer [--screenshot FILE.png [--frames N]]\n"
+                 "  --screenshot FILE  render N frames, save the window to FILE, exit\n"
+                 "  --frames N         frames to render before the screenshot (default 60)\n");
+}
+
+// Returns false on invalid arguments.
+bool parseArgs(int argc, char** argv, Options& opt) {
+    for (int i = 1; i < argc; ++i) {
+        const bool hasValue = i + 1 < argc;
+        if (std::strcmp(argv[i], "--screenshot") == 0 && hasValue) {
+            opt.screenshot = argv[++i];
+        } else if (std::strcmp(argv[i], "--frames") == 0 && hasValue) {
+            char* end = nullptr;
+            const long n = std::strtol(argv[++i], &end, 10);
+            if (*end != '\0' || n < 1 || n > 100000) return false;
+            opt.frames = static_cast<int>(n);
+        } else {
+            return false;
+        }
+    }
+    return true;
+}
+
+// Reads the back buffer (call after rendering, before swapping) and writes it as an image.
+bool saveFramebuffer(const std::string& path, int width, int height) {
+    cv::Mat rgba(height, width, CV_8UC4);
+    glPixelStorei(GL_PACK_ALIGNMENT, 1);
+    glReadBuffer(GL_BACK);
+    glReadPixels(0, 0, width, height, GL_RGBA, GL_UNSIGNED_BYTE, rgba.data);
+    cv::Mat bgr;
+    cv::cvtColor(rgba, bgr, cv::COLOR_RGBA2BGR);
+    cv::flip(bgr, bgr, 0);  // GL origin is bottom-left
+    return cv::imwrite(path, bgr);
+}
+
+struct GlfwSession {
+    bool ok = glfwInit() == GLFW_TRUE;
+    ~GlfwSession() { glfwTerminate(); }
+};
+
+struct ImGuiSession {
+    explicit ImGuiSession(GLFWwindow* window) {
+        IMGUI_CHECKVERSION();
+        ImGui::CreateContext();
+        ImGui::GetIO().IniFilename = nullptr;
+        ImGui::StyleColorsDark();
+        ImGui_ImplGlfw_InitForOpenGL(window, true);
+        ImGui_ImplOpenGL3_Init("#version 330");
+    }
+    ~ImGuiSession() {
+        ImGui_ImplOpenGL3_Shutdown();
+        ImGui_ImplGlfw_Shutdown();
+        ImGui::DestroyContext();
+    }
+};
+
+}  // namespace
+
+int main(int argc, char** argv) {
+    Options opt;
+    if (!parseArgs(argc, argv, opt)) {
+        printUsage();
+        return 2;
+    }
+
+    ViewerState state;
+    {
+        libfreenect2::Freenect2 freenect2;
+        state.deviceFound = freenect2.enumerateDevices() > 0;
+    }
+
+    glfwSetErrorCallback([](int code, const char* msg) { std::fprintf(stderr, "GLFW error %d: %s\n", code, msg); });
+    GlfwSession glfw;
+    if (!glfw.ok) return 1;
+    glfwWindowHint(GLFW_CONTEXT_VERSION_MAJOR, 3);
+    glfwWindowHint(GLFW_CONTEXT_VERSION_MINOR, 3);
+    glfwWindowHint(GLFW_OPENGL_PROFILE, GLFW_OPENGL_CORE_PROFILE);
+    GLFWwindow* window = glfwCreateWindow(1280, 800, "KinectV2Studio", nullptr, nullptr);
+    if (!window) {  // windows are destroyed by glfwTerminate
+        std::fprintf(stderr, "failed to create the OpenGL window\n");
+        return 1;
+    }
+    glfwMakeContextCurrent(window);
+    glfwSwapInterval(1);
+
+    ImGuiSession imgui(window);
+    int frame = 0;
+    while (!glfwWindowShouldClose(window)) {
+        glfwPollEvents();
+        ImGui_ImplOpenGL3_NewFrame();
+        ImGui_ImplGlfw_NewFrame();
+        ImGui::NewFrame();
+        drawViewer(state);
+        ImGui::Render();
+
+        int width = 0, height = 0;
+        glfwGetFramebufferSize(window, &width, &height);
+        glViewport(0, 0, width, height);
+        glClearColor(0.08f, 0.08f, 0.09f, 1.0f);
+        glClear(GL_COLOR_BUFFER_BIT);
+        ImGui_ImplOpenGL3_RenderDrawData(ImGui::GetDrawData());
+
+        if (!opt.screenshot.empty() && ++frame >= opt.frames) {
+            if (!saveFramebuffer(opt.screenshot, width, height)) {
+                std::fprintf(stderr, "failed to write screenshot %s\n", opt.screenshot.c_str());
+                return 1;
+            }
+            std::printf("screenshot written: %s (%dx%d)\n", opt.screenshot.c_str(), width, height);
+            return 0;
+        }
+        glfwSwapBuffers(window);
+    }
+    return 0;
+}
