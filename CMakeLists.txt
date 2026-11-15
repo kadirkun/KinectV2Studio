@@ -38,11 +38,22 @@ target_include_directories(frame_convert PUBLIC src)
 target_link_libraries(frame_convert PUBLIC opencv_core opencv_imgproc)
 target_compile_options(frame_convert PRIVATE -Wall -Wextra)
 
+# Camera params <-> JSON and Registration from saved params: no GL, no device.
+add_library(calibration STATIC src/calibration.cpp)
+target_include_directories(calibration PUBLIC src)
+target_link_libraries(calibration PUBLIC opencv_core PkgConfig::FREENECT2)
+target_compile_options(calibration PRIVATE -Wall -Wextra)
+
 add_executable(kinect_viewer src/main.cpp src/kinect_device.cpp src/viewer_ui.cpp)
-target_link_libraries(kinect_viewer PRIVATE frame_convert imgui opencv_imgcodecs PkgConfig::FREENECT2 ${CMAKE_DL_LIBS})
+target_link_libraries(kinect_viewer PRIVATE frame_convert calibration imgui opencv_imgcodecs PkgConfig::FREENECT2 ${CMAKE_DL_LIBS})
 target_compile_options(kinect_viewer PRIVATE -Wall -Wextra)
 
 add_executable(frame_convert_test tests/frame_convert_test.cpp)
 target_link_libraries(frame_convert_test PRIVATE frame_convert)
 target_compile_options(frame_convert_test PRIVATE -Wall -Wextra -UNDEBUG)  # asserts on in every build type
 add_test(NAME frame_convert_test COMMAND frame_convert_test)
+
+add_executable(calibration_test tests/calibration_test.cpp)
+target_link_libraries(calibration_test PRIVATE calibration)
+target_compile_options(calibration_test PRIVATE -Wall -Wextra -UNDEBUG)
+add_test(NAME calibration_test COMMAND calibration_test)
