@@ -1,0 +1,9 @@
+.manager-venv/
+.worktrees/
+00_prompts/mem/logs/
+00_prompts/*.log
+00_prompts/mem/manager/*.log
+00_prompts/mem/manager/*.pid
+00_prompts/mem/manager/slots.md
+result
+.direnv/
