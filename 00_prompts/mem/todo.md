@@ -25,7 +25,7 @@
 
 ## Phase 4 -- Dataset Export {branch: feature/dataset-export} {depends-phase: 2}
 - [x] [KVS-14] `kvs_export` CLI (`tools/kvs_export.cpp`, logic in `src/dataset_export.{h,cpp}`): `kvs_export --format tum IN_DIR OUT_DIR` writes TUM RGB-D (rgb/*.png registered 512x424, depth/*.png mm×5 16-bit, rgb.txt, depth.txt, associations.txt with seconds timestamps, camera intrinsics file); usage + exit 2 on bad args; ctest exports a synthetic recording and checks layout and depth scaling {size: M}
-- [~] [KVS-15] `--format open3d`: Redwood layout (color/*.jpg, depth/*.png mm, intrinsic.json in Open3D PinholeCameraIntrinsic format: width, height, column-major intrinsic_matrix); ctest checks layout and intrinsic.json values against calibration.json {size: M} {depends: KVS-14}
+- [x] [KVS-15] `--format open3d`: Redwood layout (color/*.jpg, depth/*.png mm, intrinsic.json in Open3D PinholeCameraIntrinsic format: width, height, column-major intrinsic_matrix); ctest checks layout and intrinsic.json values against calibration.json {size: M} {depends: KVS-14}
 - [ ] [KVS-16] Spec: create mem/specs/dataset-export.md (both formats, scaling, timestamps, intrinsics mapping) {size: S} {depends: KVS-15}
 - [ ] [KVS-R4] Phase Review: all C4.x checks pass; export a real 5 s recording (record it with the kinect-run skill if the sensor is present, else a synthetic one) to both formats; TUM depth values = recording mm × 5 at sampled pixels; timestamps strictly increasing; Open3D intrinsic matrix equals calibration fx, fy, cx, cy; frame counts match the recording; bad input dir exits non-zero with a message {size: L} {type: review}
 
