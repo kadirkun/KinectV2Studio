@@ -13,9 +13,9 @@ namespace frame_convert {
 // values outside the range are clamped. Returns CV_8UC4 RGBA.
 cv::Mat depthToRgba(const cv::Mat& depth, float minMm, float maxMm);
 
-// ir: CV_32FC1, 0..65535 (libfreenect2 Frame::Ir). Scales [0, maxValue] to
-// 0..255 grey, saturating above maxValue. Returns CV_8UC4 RGBA.
-cv::Mat irToRgba(const cv::Mat& ir, float maxValue);
+// ir: CV_32FC1, 0..65535 (libfreenect2 Frame::Ir). Grey = 255 * clamp(ir / maxValue, 0, 1)^gamma,
+// so values >= maxValue saturate to white; gamma < 1 lifts dark values. Returns CV_8UC4 RGBA.
+cv::Mat irToRgba(const cv::Mat& ir, float maxValue, float gamma = 1.0f);
 
 // Depth in mm at (x, y) of a CV_32FC1 depth frame; 0 if out of bounds.
 float depthAt(const cv::Mat& depth, int x, int y);

@@ -22,10 +22,15 @@ cv::Mat depthToRgba(const cv::Mat& depth, float minMm, float maxMm) {
     return rgba;
 }
 
-cv::Mat irToRgba(const cv::Mat& ir, float maxValue) {
-    CV_Assert(ir.type() == CV_32FC1 && maxValue > 0.0f);
+cv::Mat irToRgba(const cv::Mat& ir, float maxValue, float gamma) {
+    CV_Assert(ir.type() == CV_32FC1 && maxValue > 0.0f && gamma > 0.0f);
+    cv::Mat norm;
+    ir.convertTo(norm, CV_32F, 1.0 / maxValue);
+    cv::threshold(norm, norm, 1.0, 1.0, cv::THRESH_TRUNC);  // saturate above maxValue
+    cv::max(norm, 0.0, norm);
+    if (gamma != 1.0f) cv::pow(norm, gamma, norm);
     cv::Mat grey;
-    ir.convertTo(grey, CV_8U, 255.0 / maxValue);
+    norm.convertTo(grey, CV_8U, 255.0);
     cv::Mat rgba;
     cv::cvtColor(grey, rgba, cv::COLOR_GRAY2RGBA);
     return rgba;

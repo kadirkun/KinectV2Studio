@@ -33,6 +33,14 @@ int main() {
     assert(px(grey, 1) == cv::Vec4b(128, 128, 128, 255));  // 10000/20000*255 = 127.5 -> 128
     assert(px(grey, 2) == cv::Vec4b(255, 255, 255, 255));
 
+    // IR with gamma (viewer setting: 4500, 0.5): darks lifted, saturation kept.
+    cv::Mat irG = (cv::Mat_<float>(1, 4) << 0.0f, 1125.0f, 4500.0f, 65535.0f);
+    cv::Mat greyG = irToRgba(irG, 4500.0f, 0.5f);
+    assert(px(greyG, 0) == cv::Vec4b(0, 0, 0, 255));
+    assert(px(greyG, 1) == cv::Vec4b(128, 128, 128, 255));  // sqrt(0.25)*255 = 127.5 -> 128
+    assert(px(greyG, 2) == cv::Vec4b(255, 255, 255, 255));
+    assert(px(greyG, 3) == cv::Vec4b(255, 255, 255, 255));  // saturates above maxValue
+
     // Depth lookup, including out of bounds.
     assert(depthAt(depth, 3, 0) == 4500.0f);
     assert(depthAt(depth, -1, 0) == 0.0f);

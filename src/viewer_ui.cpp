@@ -17,7 +17,10 @@ namespace {
 constexpr float kSidebarWidth = 260.0f;
 constexpr float kDepthMinMm = 500.0f;   // Kinect v2 range is ~0.5-4.5 m
 constexpr float kDepthMaxMm = 4500.0f;
-constexpr float kIrMax = 20000.0f;      // typical indoor IR sits far below 65535; this keeps it visible
+// Live indoor survey (KVS-08): IR median ~800, p99 ~4400, so white at 4500 and
+// gamma 0.5 to lift the dark majority; reflectors above 4500 saturate.
+constexpr float kIrMax = 4500.0f;
+constexpr float kIrGamma = 0.5f;
 constexpr ImGuiWindowFlags kFixed =
     ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoResize | ImGuiWindowFlags_NoCollapse |
     ImGuiWindowFlags_NoSavedSettings | ImGuiWindowFlags_NoBringToFrontOnFocus;
@@ -191,7 +194,7 @@ void ViewerUi::update(const FrameSet& frames) {
     colour_.upload(frames.colour, frames.colourIsBgr);
     depthMm_ = frames.depth;  // shared buffer, never written after publishing
     depth_.upload(frame_convert::depthToRgba(frames.depth, kDepthMinMm, kDepthMaxMm));
-    ir_.upload(frame_convert::irToRgba(frames.ir, kIrMax));
+    ir_.upload(frame_convert::irToRgba(frames.ir, kIrMax, kIrGamma));
     registered_.upload(frames.registered, frames.colourIsBgr);
 }
 
