@@ -1,0 +1,39 @@
+{
+  "permissions": {
+    "allow": [
+      "Edit(/**)",
+      "Write(/**)",
+      "Bash(git *)",
+      "Bash(python3 /home/kai/Workspace/Hobbies/KinectV2Studio/00_prompts/loop.py *)",
+      "Bash(python3 00_prompts/loop.py *)",
+      "Bash(nix develop *)",
+      "Bash(cmake *)",
+      "Bash(ctest *)",
+      "Bash(ninja *)",
+      "Bash(lsusb *)",
+      "Bash(cd *)",
+      "Bash(pwd)",
+      "Bash(ls *)",
+      "Bash(cat *)",
+      "Bash(head *)",
+      "Bash(tail *)",
+      "Bash(grep *)",
+      "Bash(find *)",
+      "Bash(wc *)",
+      "Bash(date *)",
+      "Bash(mkdir *)",
+      "Bash(echo *)",
+      "Bash(tee *)",
+      "WebSearch",
+      "WebFetch(domain:github.com)",
+      "WebFetch(domain:raw.githubusercontent.com)"
+    ],
+    "deny": [
+      "Bash(git push --force *)",
+      "Bash(git push -f *)",
+      "Bash(git reset --hard *)",
+      "Bash(git branch -D *)",
+      "Bash(git worktree remove --force *)"
+    ]
+  }
+}

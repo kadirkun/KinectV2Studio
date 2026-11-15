@@ -8,3 +8,4 @@
 result
 .direnv/
 00_prompts/.loop.lock
+00_prompts/mem/manager/todo.before*
