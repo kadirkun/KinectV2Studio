@@ -115,3 +115,9 @@
 - Result: C4.1/C4.2 + required C2.1/C2.3 PASS, real 5 s recording exported to TUM + Open3D (depth within 2% of mm×5 except undistortion-moved pixels), merged 84cfe0c, worktree/branch removed
 - Findings: review file claims 17:21–17:40 (invented times); phases 3 and 4 both used the single Kinect concurrently (worked by luck)
 - Action: none; Phase 5 waits for Phase 3
+
+## Iter 018 — 2026-11-15 17:20 — Phase 3 — KVS-12 — OK
+- Class: Standard — Estimate: 10 — Duration: 6
+- Result: sidebar depth filters (min/max, bilateral, edge-aware), --depth-range MIN MAX, applied by stop/setConfiguration/start on the capture thread (setConfiguration is unsynchronised in 0.2.1); live crop verified via PLY bbox
+- Findings: marked task active only after source research (minor step-6 ordering); extra --depth-range flag is a test hook, fine
+- Action: none
