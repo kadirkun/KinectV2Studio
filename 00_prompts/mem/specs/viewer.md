@@ -10,7 +10,9 @@ still opens and shows "No Kinect v2 detected". `--screenshot` renders N frames, 
 ## Key Files
 - `CMakeLists.txt` -- build: OpenCV (core/imgproc/imgcodecs only), GLFW, OpenGL, libfreenect2 (pkg-config), Dear ImGui via FetchContent `v1.93.0`; targets `frame_convert` (static lib), `kinect_viewer`, `frame_convert_test`
 - `src/main.cpp` -- CLI parsing, GLFW/ImGui sessions (RAII), frame loop, `--screenshot` / `--hover` check modes
-- `src/kinect_device.{h,cpp}` -- `KinectDevice`: pipeline choice, capture thread, registration, FPS counters, `DeviceInfo` / `FrameSet`
+- `src/frame_source.h` -- `FrameSource` interface (`info`, `latestFrames`, `calibration`), `DeviceInfo`, `FrameSet`
+- `src/calibration.{h,cpp}` -- `Calibration` (IR + colour params), JSON `saveCalibration`/`loadCalibration`, `makeRegistration`; static lib `calibration`, tested by `tests/calibration_test.cpp`
+- `src/kinect_device.{h,cpp}` -- `KinectDevice : FrameSource`: pipeline choice, capture thread, registration, FPS counters
 - `src/viewer_ui.{h,cpp}` -- `ViewerUi` (sidebar + 4 panels, layout, hover readout) and `StreamTexture` (one GL texture per stream)
 - `src/frame_convert.{h,cpp}` -- pure conversions, no GL/hardware
 - `tests/frame_convert_test.cpp` -- assert-based ctest for `frame_convert`
@@ -32,7 +34,10 @@ CLI flags (invalid args print usage, exit 2):
 - `explicit KinectDevice(Pipeline)` -- construct on the main thread after `glfwInit`, before the app window (the gl pipeline makes its own GLFW window and may change hints/current context; main resets hints after).
 - `DeviceInfo info() const` -- status `Opening|Streaming|NoDevice|Error`, error text, serial, firmware, pipeline name, colour/depth/IR FPS.
 - `bool latestFrames(FrameSet& out) const` -- copies the latest set if `frames_.id != out.id`.
-- `FrameSet`: `id` (0 = none), `colour` CV_8UC4 1920x1080 (+`colourIsBgr`), `depth` CV_32FC1 512x424 mm (0 = invalid), `ir` CV_32FC1 512x424 0..65535, `registered` CV_8UC4 512x424 (0 = unmapped).
+- `Calibration calibration() const` -- device IR + colour params, read after `start()`; all zero before streaming.
+- `FrameSet` (frame_source.h): `id` (0 = none), `timestampMs` (depth `Frame::timestamp / 8`; unit 0.125 ms, sensor clock), `colour` CV_8UC4 1920x1080 (+`colourIsBgr`), `depth` CV_32FC1 512x424 mm raw (0 = invalid), `undistorted` CV_32FC1 512x424 mm, `ir` CV_32FC1 512x424 0..65535, `registered` CV_8UC4 512x424 (0 = unmapped).
+
+`calibration.h`: `saveCalibration(path, cal)` writes `{ir: {fx, fy, cx, cy, k1, k2, k3, p1, p2}, colour: {fx, fy, cx, cy, shift_d, shift_m, mx_*, my_*}}` (libfreenect2 field names, doubles, exact float round trip); `loadCalibration` returns false and leaves `cal` untouched on a missing/malformed file or missing field; `makeRegistration(cal)` builds a `libfreenect2::Registration`.
 
 `frame_convert` (frame_convert.h):
 - `depthToRgba(depth, minMm, maxMm)` -- linear map of [min, max] onto `COLORMAP_TURBO` (near = blue), clamped outside, 0 -> black; returns RGBA.
@@ -60,4 +65,4 @@ CLI flags (invalid args print usage, exit 2):
 - `00_prompts/skills/kinect-run.md` -- how to run against the real sensor
 
 ## Last Updated
-2026-11-15 -- KVS-04
+2026-11-15 -- KVS-05
