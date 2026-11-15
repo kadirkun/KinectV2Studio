@@ -194,7 +194,7 @@ IF(FALSE)
                 owner = "ocornut";
                 repo = "imgui";
                 rev = "v1.93.0"; # keep in sync with GIT_TAG in CMakeLists.txt
-                hash = pkgs.lib.fakeHash;
+                hash = "sha256-SSrZe05l78C2nea80JmK6Xc8VPYdnRkrOVXG1sYo2VE=";
               }}")
             ];
 
