@@ -4,12 +4,14 @@
 `Recorder` writes frame sets to a directory in recording format v1 on its own writer thread. The UI thread pushes
 each new `FrameSet`; a full queue (capacity 16) drops the frame and counts it, so the UI never blocks. Calibration and
 device info are written up front; the destructor drains the queue and finalises `recording.json`.
-`RecordingPlayer` is the reader: a `FrameSource` that decodes frames on its own thread, recomputes undistorted depth
-and registered colour from `calibration.json`, publishes each at its recorded timestamp and loops.
+`RecordingReader` is the synchronous reader: parses the files and decodes any frame with undistorted depth and
+registered colour recomputed from `calibration.json`. `RecordingPlayer` is a `FrameSource` built on it that decodes
+frames on its own thread, publishes each at its recorded timestamp and loops. `kvs_export` also uses the reader.
 
 ## Key Files
 - `src/recorder.{h,cpp}` -- `Recorder`, `RecorderError`; static lib `recorder` (no GL, no device)
-- `src/recording_player.{h,cpp}` -- `RecordingPlayer`, `PlaybackError`; static lib `recording_player` (no GL, no device)
+- `src/recording_reader.{h,cpp}` -- `RecordingReader`, `PlaybackError`; static lib `recording_reader` (no GL, no device)
+- `src/recording_player.{h,cpp}` -- `RecordingPlayer`; static lib `recording_player` (links `recording_reader`)
 - `src/calibration.{h,cpp}` -- `Calibration`, `calibration.json` read/write, `makeRegistration`; static lib `calibration`
 - `src/frame_source.h` -- `FrameSource`, `FrameSet`, `DeviceInfo` (fields: see viewer.md)
 - `tests/calibration_test.cpp` -- save/load round trip (exact floats), missing file/field leaves `cal` untouched
@@ -49,9 +51,15 @@ ir/NNNNNN.png     512x424 16-bit, raw IR clamped 0..65535
 - `~Recorder()` -- writes all queued frames, rewrites recording.json with the final count, prints
   `recording finished: DIR (N frames, D dropped)` to stdout.
 
-`RecordingPlayer` (recording_player.h), implements `FrameSource`:
-- `explicit RecordingPlayer(dir)` -- reads recording.json (`version` must be int 1), calibration.json, frames.csv
-  (exact header, >= 1 row, numeric timestamp, three paths); throws `PlaybackError` otherwise; starts the thread.
+`RecordingReader` (recording_reader.h), synchronous, no thread:
+- `explicit RecordingReader(dir)` -- reads recording.json (`version` must be int 1), calibration.json, frames.csv
+  (exact header, >= 1 row, numeric timestamp, three paths); throws `PlaybackError` otherwise.
+- `dir()`, `deviceInfo()` (the player's initial `info()`), `calibration()`, `frameCount()`, `timestampMs(i)`.
+- `load(i)` -- decoded `FrameSet` (fields below, `id` 0); throws `PlaybackError` on an undecodable frame file.
+  Not thread-safe (one shared `Registration`).
+
+`RecordingPlayer` (recording_player.h), implements `FrameSource`, holds a `RecordingReader`:
+- `explicit RecordingPlayer(dir)` -- constructs the reader (same `PlaybackError`s), starts the thread.
 - `info()` -- Streaming, `playback = true`, `recording = dir`, `frameIndex` (0-based row shown), `frameCount`,
   serial/firmware/pipeline from recording.json, playback FPS (1 s window) in all three fps fields; Error + message
   if a frame file can't be decoded (playback stops).
@@ -77,6 +85,7 @@ ir/NNNNNN.png     512x424 16-bit, raw IR clamped 0..65535
 
 ## Related
 - `mem/specs/viewer.md` -- `--record`, `--play`, sidebar Record/Stop and Playback, FrameSet fields
+- `mem/specs/dataset-export.md` -- `kvs_export` reads recordings through `RecordingReader`
 
 ## Last Updated
-2026-11-15 -- KVS-09
+2026-11-15 -- KVS-14

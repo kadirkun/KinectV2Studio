@@ -4,19 +4,12 @@
 #pragma once
 
 #include "frame_source.h"
+#include "recording_reader.h"
 
 #include <condition_variable>
-#include <cstdint>
-#include <memory>
 #include <mutex>
-#include <stdexcept>
 #include <string>
 #include <thread>
-#include <vector>
-
-struct PlaybackError : std::runtime_error {
-    using std::runtime_error::runtime_error;
-};
 
 class RecordingPlayer : public FrameSource {
 public:
@@ -29,21 +22,12 @@ public:
 
     DeviceInfo info() const override;
     bool latestFrames(FrameSet& out) const override;
-    Calibration calibration() const override { return calibration_; }  // immutable after construction
+    Calibration calibration() const override { return reader_.calibration(); }  // immutable after construction
 
 private:
-    struct Entry {
-        std::uint64_t timestampMs;
-        std::string colour, depth, ir;  // paths relative to dir_
-    };
-
-    FrameSet load(const Entry& entry) const;  // throws PlaybackError; playback thread only (uses registration_)
     void run();
 
-    const std::string dir_;
-    Calibration calibration_;
-    std::vector<Entry> entries_;
-    std::unique_ptr<libfreenect2::Registration> registration_;
+    const RecordingReader reader_;  // load() only on the playback thread
 
     mutable std::mutex mutex_;  // guards info_, frames_, stop_
     std::condition_variable wake_;
