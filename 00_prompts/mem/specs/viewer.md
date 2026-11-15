@@ -37,6 +37,7 @@ CLI flags (invalid args print usage, exit 2):
 - `--play DIR` -- play the recording in DIR (looping, at recorded timestamps) instead of the sensor; no
   `KinectDevice` is created. Opened before `glfwInit`: a bad DIR prints `cannot play: <reason>` and exits 1 with no
   window. `--play` together with `--record` is a usage error (exit 2).
+- `--depth-range MIN MAX` -- initial live depth clipping in metres, `0.1 <= MIN < MAX <= 8` (`kDepthLimitMinM/MaxM`); default 0.5 4.5. Usage error with `--play`. Applied through `setDepthConfig` (a stream restart right after start), the same path as the sidebar.
 - `--hover X Y` -- feed a fixed mouse position to ImGui every frame, in **window** coordinates (not framebuffer pixels; on HiDPI these differ, the screenshot line prints both). Used to check the depth readout headlessly.
 
 `KinectDevice` (kinect_device.h):
@@ -44,6 +45,7 @@ CLI flags (invalid args print usage, exit 2):
 - `DeviceInfo info() const` -- status `Opening|Streaming|NoDevice|Error`, error text, serial, firmware, pipeline name, colour/depth/IR FPS. Playback-only fields (`playback`, `recording`, `frameIndex`, `frameCount`) stay default for the device.
 - `bool latestFrames(FrameSet& out) const` -- copies the latest set if `frames_.id != out.id`.
 - `Calibration calibration() const` -- device IR + colour params, read after `start()`; all zero before streaming.
+- `void setDepthConfig(const DepthConfig&)` -- any thread; stores the request (`DepthConfig` = `Freenect2Device::Config`: MinDepth/MaxDepth m, bilateral, edge-aware; defaults 0.5/4.5/on/on). The capture loop applies the latest one by `stop()` -> `setConfiguration` -> `start()` (restart fails -> status Error).
 - `FrameSet` (frame_source.h): `id` (0 = none), `timestampMs` (depth `Frame::timestamp / 8`; unit 0.125 ms, sensor clock), `colour` CV_8UC4 1920x1080 (+`colourIsBgr`), `depth` CV_32FC1 512x424 mm raw (0 = invalid), `undistorted` CV_32FC1 512x424 mm, `ir` CV_32FC1 512x424 0..65535, `registered` CV_8UC4 512x424 (0 = unmapped).
 
 `FrameSource` (frame_source.h): `info()`, `latestFrames(FrameSet&)`, `calibration()`; implemented by `KinectDevice` and `RecordingPlayer`. `main`, `ViewerUi` and the recorder only use this interface. Calibration and calibration.json: see recording.md.
@@ -55,16 +57,22 @@ CLI flags (invalid args print usage, exit 2):
 - `depthReadout(x, y, mm)` -- `"x, y: 1234 mm"` or `"x, y: —"` for 0.
 
 ## Conventions
-- Threading: only the capture thread touches libfreenect2 after construction (open, start, `waitForNewFrame` with a 100 ms timeout so stop requests are seen, `Registration::apply`). It publishes a fresh `FrameSet` (cloned Mats, never written after) and FPS under `mutex_`; the UI shares the Mat buffers read-only. The destructor sets `stop_`, joins, then stops/closes the device. No detached threads.
+- Threading: only the capture thread touches libfreenect2 after construction (open, start, depth-config restarts, `waitForNewFrame` with a 100 ms timeout so stop requests are seen, `Registration::apply`). It publishes a fresh `FrameSet` (cloned Mats, never written after) and FPS under `mutex_`; the UI shares the Mat buffers read-only. The destructor sets `stop_`, joins, then stops/closes the device. No detached threads.
 - Member order in `KinectDevice` is load-bearing: the listener must be destroyed before the device (its pending frames belong to the pipeline's allocators).
 - `Registration` is built after `device->start()` (camera params are read during start).
 - `ViewerUi` owns GL textures, so it is destroyed while the GL context is alive (declared after `ImGuiSession` in main).
 - Colour and registered textures upload as `GL_BGRA` when `colourIsBgr`; alpha is swizzled to 1 (the 4th byte is undefined).
 - Recording: `main` owns a `std::unique_ptr<Recorder>`. A pending start (from `--record` or the sidebar Record button,
   which picks `recordings/<YYYYmmdd-HHMMSS>` in local time) is executed at the first non-empty FrameSet, because the
-  device calibration is zero before streaming. Each fresh FrameSet is pushed. `ViewerUi::draw(info, RecordingStatus)`
-  returns true on a Record/Stop click; Stop resets the recorder (drains and finalises). The button shows only while
+  device calibration is zero before streaming. Each fresh FrameSet is pushed. `ViewerUi::draw(info, RecordingStatus,
+  DepthConfig*)` returns `UiActions{recordClicked, depthConfigChanged}`; Stop resets the recorder (drains and finalises). The button shows only while
   streaming; a start error is shown in the sidebar.
+- Depth filter (sidebar, live device and Streaming only; `main` passes `nullptr` in playback, which hides it): Min/Max
+  (m) sliders kept >= 0.1 m apart, Bilateral / Edge-aware checkboxes, editing `main`'s `opt.depth` in place. Sliders
+  report a change on release (`IsItemDeactivatedAfterEdit`) so a drag restarts the stream once; `main` then calls
+  `device->setDepthConfig`. The restart is needed because libfreenect2 0.2.1's `setConfiguration` takes no lock and
+  races its depth processing thread (CL rebuilds its program from the calling thread). A restart rebuilds the CL program
+  and resumes at full FPS (KVS-12), logging one `-2 packets were lost` line.
 - Source: `main` holds either a `RecordingPlayer` (`--play`) or a `KinectDevice` in a `unique_ptr` and uses them
   through `const FrameSource&`. In playback the sidebar shows "Playback", the recording dir, `Frame: i / n`
   (1-based), the recorded serial/firmware/pipeline and playback FPS; the Record button is hidden.
@@ -84,4 +92,4 @@ CLI flags (invalid args print usage, exit 2):
 - `mem/specs/recording.md` -- recording format v1, Calibration, Recorder, RecordingPlayer
 
 ## Last Updated
-2026-11-15 -- KVS-11
+2026-11-15 -- KVS-12
