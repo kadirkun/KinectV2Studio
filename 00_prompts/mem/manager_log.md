@@ -121,3 +121,9 @@
 - Result: sidebar depth filters (min/max, bilateral, edge-aware), --depth-range MIN MAX, applied by stop/setConfiguration/start on the capture thread (setConfiguration is unsynchronised in 0.2.1); live crop verified via PLY bbox
 - Findings: marked task active only after source research (minor step-6 ordering); extra --depth-range flag is a test hook, fine
 - Action: none
+
+## Iter 021 — 2026-11-15 17:26 — Phase 3 — KVS-13 — OK
+- Class: Trivial — Estimate: 10 — Duration: 1
+- Result: point-cloud.md (60 lines) created, viewer.md updated (3D panel, filters, --ply, --depth-range), Spec Index entry; pushed
+- Findings: none
+- Action: none
