@@ -41,3 +41,11 @@
 - Result: clean build + ctest, re-ran every KVS-01..04 scenario on the real sensor (all PASS), merged feature/kinect-viewer into main (41143a4), worktree + branch removed, pushed
 - Findings: none — all phases complete
 - Action: none; loop finished (7 of 10 iterations)
+
+## Run 2 — budget 20 iterations (from iter 008), slots 2
+
+## Iter 008 — 2026-11-15 16:40 — Phase 2 — KVS-05 — OK
+- Class: Standard — Estimate: 30 — Duration: 4
+- Result: calibration.{h,cpp} + calibration_test, FrameSource interface, FrameSet undistorted + timestampMs; live screenshot OK; C2.1 check PASS
+- Findings: none (contract signatures exact, contracts.md untouched, pushed)
+- Action: none
