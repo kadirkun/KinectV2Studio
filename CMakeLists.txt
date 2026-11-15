@@ -50,8 +50,14 @@ target_include_directories(recorder PUBLIC src)
 target_link_libraries(recorder PUBLIC calibration opencv_imgproc opencv_imgcodecs)
 target_compile_options(recorder PRIVATE -Wall -Wextra)
 
+# Recording format v1 reader + playback thread: no GL, no device.
+add_library(recording_player STATIC src/recording_player.cpp)
+target_include_directories(recording_player PUBLIC src)
+target_link_libraries(recording_player PUBLIC calibration opencv_imgproc opencv_imgcodecs)
+target_compile_options(recording_player PRIVATE -Wall -Wextra)
+
 add_executable(kinect_viewer src/main.cpp src/kinect_device.cpp src/viewer_ui.cpp)
-target_link_libraries(kinect_viewer PRIVATE frame_convert calibration recorder imgui opencv_imgcodecs PkgConfig::FREENECT2 ${CMAKE_DL_LIBS})
+target_link_libraries(kinect_viewer PRIVATE frame_convert calibration recorder recording_player imgui opencv_imgcodecs PkgConfig::FREENECT2 ${CMAKE_DL_LIBS})
 target_compile_options(kinect_viewer PRIVATE -Wall -Wextra)
 
 add_executable(frame_convert_test tests/frame_convert_test.cpp)
@@ -68,3 +74,8 @@ add_executable(recorder_test tests/recorder_test.cpp)
 target_link_libraries(recorder_test PRIVATE recorder)
 target_compile_options(recorder_test PRIVATE -Wall -Wextra -UNDEBUG)
 add_test(NAME recorder_test COMMAND recorder_test)
+
+add_executable(playback_test tests/playback_test.cpp)
+target_link_libraries(playback_test PRIVATE recorder recording_player)
+target_compile_options(playback_test PRIVATE -Wall -Wextra -UNDEBUG)
+add_test(NAME playback_test COMMAND playback_test)

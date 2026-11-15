@@ -19,6 +19,11 @@ struct DeviceInfo {
     float colourFps = 0.0f;
     float depthFps = 0.0f;
     float irFps = 0.0f;
+    // Playback of a recording (RecordingPlayer) only; serial/firmware/pipeline are then the recorded ones.
+    bool playback = false;
+    std::string recording;         // recording dir
+    std::uint64_t frameIndex = 0;  // 0-based row of frames.csv being shown
+    std::uint64_t frameCount = 0;
 };
 
 // Latest frames. Mats are fresh buffers per frame and never written after publishing,
