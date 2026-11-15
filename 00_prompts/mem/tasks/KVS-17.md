@@ -16,3 +16,17 @@
 6. Dev build unaffected -- When: dev-shell cmake configure+build+ctest / Then: 100% tests pass / Result:
 
 ## Report
+### Status: BLOCKED (2026-11-15)
+Done and committed:
+- `CMakeLists.txt` -- `install(TARGETS kinect_viewer kvs_export RUNTIME DESTINATION bin)`; verified with
+  `cmake --install build --prefix build/install-check` in the dev shell (installs exactly those two binaries).
+- `flake.nix` -- WIP `packages.<sys>.kinect-viewer` (cmake/ninja/pkg-config; libfreenect2, opencv, glfw, libGL;
+  `FETCHCONTENT_SOURCE_DIR_IMGUI` = `fetchFromGitHub ocornut/imgui v1.93.0`) and `apps.<sys>.default` ->
+  `lib.getExe kinect-viewer`. The ImGui hash is still `lib.fakeHash`.
+
+Blocker: the worker session is not permitted to run `nix build`, `nix eval` or `nix flake prefetch` (each needs
+interactive approval), so it can neither obtain the real ImGui hash nor run proof scenarios 1-5.
+
+To finish (human, or a worker with those commands allowed):
+1. `nix build .#kinect-viewer` -> copy the `got: sha256-...` into `hash =` in flake.nix (replace `pkgs.lib.fakeHash`).
+2. `nix build .#kinect-viewer` again; fix any build issue; run proof scenarios 1-6 and record the output above.
