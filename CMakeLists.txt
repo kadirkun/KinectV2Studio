@@ -1,0 +1,48 @@
+cmake_minimum_required(VERSION 3.24)
+project(KinectV2Studio LANGUAGES CXX)
+
+set(CMAKE_CXX_STANDARD 17)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
+set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
+
+# Only the OpenCV modules we use: the full opencv4.pc set drags in videoio/highgui
+# deps (alsa) that fail to link in this dev shell.
+find_package(OpenCV REQUIRED COMPONENTS core imgproc imgcodecs)
+find_package(OpenGL REQUIRED)
+find_package(glfw3 REQUIRED)
+find_package(PkgConfig REQUIRED)
+pkg_check_modules(FREENECT2 REQUIRED IMPORTED_TARGET freenect2)
+
+# Dear ImGui has no CMake build of its own: fetch the pinned tag, compile core + GLFW/OpenGL3 backends.
+include(FetchContent)
+FetchContent_Declare(imgui
+  GIT_REPOSITORY https://github.com/ocornut/imgui.git
+  GIT_TAG v1.93.0
+  GIT_SHALLOW TRUE)
+FetchContent_MakeAvailable(imgui)
+add_library(imgui STATIC
+  ${imgui_SOURCE_DIR}/imgui.cpp
+  ${imgui_SOURCE_DIR}/imgui_draw.cpp
+  ${imgui_SOURCE_DIR}/imgui_tables.cpp
+  ${imgui_SOURCE_DIR}/imgui_widgets.cpp
+  ${imgui_SOURCE_DIR}/backends/imgui_impl_glfw.cpp
+  ${imgui_SOURCE_DIR}/backends/imgui_impl_opengl3.cpp)
+target_include_directories(imgui SYSTEM PUBLIC ${imgui_SOURCE_DIR} ${imgui_SOURCE_DIR}/backends)
+target_link_libraries(imgui PUBLIC glfw OpenGL::GL)
+
+enable_testing()
+
+# Pure conversions: no GL, no hardware.
+add_library(frame_convert STATIC src/frame_convert.cpp)
+target_include_directories(frame_convert PUBLIC src)
+target_link_libraries(frame_convert PUBLIC opencv_core opencv_imgproc)
+target_compile_options(frame_convert PRIVATE -Wall -Wextra)
+
+add_executable(kinect_viewer src/main.cpp src/kinect_device.cpp src/viewer_ui.cpp)
+target_link_libraries(kinect_viewer PRIVATE frame_convert imgui opencv_imgcodecs PkgConfig::FREENECT2 ${CMAKE_DL_LIBS})
+target_compile_options(kinect_viewer PRIVATE -Wall -Wextra)
+
+add_executable(frame_convert_test tests/frame_convert_test.cpp)
+target_link_libraries(frame_convert_test PRIVATE frame_convert)
+target_compile_options(frame_convert_test PRIVATE -Wall -Wextra -UNDEBUG)  # asserts on in every build type
+add_test(NAME frame_convert_test COMMAND frame_convert_test)
