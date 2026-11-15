@@ -1,7 +1,7 @@
 // ImGui layout of the viewer: a sidebar and the four stream panels, plus the GL textures they show.
 #pragma once
 
-#include "kinect_device.h"
+#include "frame_source.h"
 
 // One GL texture holding the latest image of a stream. Needs a current GL context for its lifetime.
 class StreamTexture {
