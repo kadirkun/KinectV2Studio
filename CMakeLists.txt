@@ -62,8 +62,8 @@ target_include_directories(point_cloud PUBLIC src)
 target_link_libraries(point_cloud PUBLIC calibration opencv_core)
 target_compile_options(point_cloud PRIVATE -Wall -Wextra)
 
-add_executable(kinect_viewer src/main.cpp src/kinect_device.cpp src/viewer_ui.cpp)
-target_link_libraries(kinect_viewer PRIVATE frame_convert calibration recorder recording_player imgui opencv_imgcodecs PkgConfig::FREENECT2 ${CMAKE_DL_LIBS})
+add_executable(kinect_viewer src/main.cpp src/kinect_device.cpp src/viewer_ui.cpp src/point_cloud_view.cpp)
+target_link_libraries(kinect_viewer PRIVATE frame_convert calibration recorder recording_player point_cloud imgui opencv_imgcodecs PkgConfig::FREENECT2 ${CMAKE_DL_LIBS})
 target_compile_options(kinect_viewer PRIVATE -Wall -Wextra)
 
 add_executable(frame_convert_test tests/frame_convert_test.cpp)

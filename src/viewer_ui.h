@@ -1,7 +1,9 @@
-// ImGui layout of the viewer: a sidebar and the four stream panels, plus the GL textures they show.
+// ImGui layout of the viewer: a sidebar, the four stream panels (plus their GL textures) and the 3D panel's place.
 #pragma once
 
 #include "frame_source.h"
+
+#include <imgui.h>
 
 // One GL texture holding the latest image of a stream. Needs a current GL context for its lifetime.
 class StreamTexture {
@@ -37,6 +39,8 @@ public:
     // Draws one frame of UI filling the whole display. Call between ImGui::NewFrame and ImGui::Render.
     // Returns true when the Record/Stop button was clicked.
     bool draw(const DeviceInfo& info, const RecordingStatus& recording) const;
+    // Where the 3D panel (PointCloudView) goes: the right half of the area beside the sidebar.
+    static void cloudPanelRect(ImVec2& pos, ImVec2& size);
 
 private:
     std::uint64_t shownId_ = 0;

@@ -202,8 +202,8 @@ bool ViewerUi::draw(const DeviceInfo& info, const RecordingStatus& recording) co
     const ImVec2 display = ImGui::GetIO().DisplaySize;
     const bool recordClicked = drawSidebar(info, recording, ImVec2(kSidebarWidth, display.y));
 
-    // 2x2 grid of panels to the right of the sidebar.
-    const float w = (display.x - kSidebarWidth) * 0.5f;
+    // 2x2 grid of panels in the left half of the area right of the sidebar; the right half is the 3D panel.
+    const float w = (display.x - kSidebarWidth) * 0.25f;
     const float h = display.y * 0.5f;
     const char* titles[4] = {"Colour", "Depth", "IR", "Registered"};
     const StreamTexture* textures[4] = {&colour_, &depth_, &ir_, &registered_};
@@ -213,4 +213,11 @@ bool ViewerUi::draw(const DeviceInfo& info, const RecordingStatus& recording) co
         drawPanel(titles[i], *textures[i], textures[i] == &depth_ ? depthMm_ : none, info, pos, ImVec2(w, h));
     }
     return recordClicked;
+}
+
+void ViewerUi::cloudPanelRect(ImVec2& pos, ImVec2& size) {
+    const ImVec2 display = ImGui::GetIO().DisplaySize;
+    const float half = (display.x - kSidebarWidth) * 0.5f;
+    pos = ImVec2(kSidebarWidth + half, 0.0f);
+    size = ImVec2(half, display.y);
 }
