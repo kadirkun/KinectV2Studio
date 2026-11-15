@@ -16,3 +16,14 @@ All runs fresh on 2026-11-15, from the worktree root inside `nix develop --comma
 3. Red-green -- PASS: commented out `bgr.setTo(cv::Scalar::all(0), depth <= 0.0f)` in `src/frame_convert.cpp` → `frame_convert_test.cpp:19: Assertion 'px(rgba, 0) == cv::Vec4b(0, 0, 0, 255)' failed`, `0% tests passed, 1 tests failed out of 1`; restored → `100% tests passed out of 1`, `git status` clean.
 4. No-device screenshot -- PASS: `timeout 60 bwrap --dev-bind / / --tmpfs /dev/bus/usb --tmpfs /sys/bus/usb ./build/kinect_viewer --screenshot …/KVS-R1-nodevice.png --frames 30 --hover 815 111` → exit 0, `[Freenect2Impl] found 0 devices`, `screenshot written … (2074x661, window 1537x490)`. Viewed: sidebar shows "No Kinect v2 detected" and the plug-in hint, all four titled panels show "No Kinect v2 detected", and there is no tooltip.
 5. Bad args -- PASS: `--frames abc` → exit 2 with usage.
+
+## KVS-02 -- PASS
+1. Build + tests -- PASS (Full suite).
+2. Live screenshot (default pipeline) -- PASS: `time timeout 60 ./build/kinect_viewer --screenshot …/KVS-R1-live.png --frames 300 --hover 815 111` → exit 0. Viewed: live Colour, Depth (turbo), IR (grey) and Registered images. Sidebar shows "Device: streaming", Serial 044154341047, Firmware 4.0.3917.0, Pipeline cl, and Colour/Depth/IR FPS 29.6. The only `[Error]` line is the intended VA-API `vaInitialize` one.
+3. CPU pipeline -- PASS: `--pipeline cpu --frames 300` → exit 0; viewed: Pipeline cpu, all four panels live, FPS 12.6; only `[Error]` is the VA-API line.
+4. CUDA unsupported -- PASS: `--pipeline cuda --frames 30` → exit 0; viewed: sidebar shows red "Error" and "CUDA pipeline not supported by this libfreenect2 build (use nix develop .#cuda)"; panels show "No stream (see sidebar)".
+5. Bad pipeline arg -- PASS: `--pipeline foo` → exit 2 with usage.
+6. No device -- PASS (KVS-01 scenario 4 run).
+7. Clean shutdown -- PASS: `time timeout 60 ./build/kinect_viewer --screenshot …/KVS-R1-short.png --frames 60` → `real 0m1.862s` total for device open, 60 frames (~1 s at 60 Hz vsync) and shutdown, so shutdown takes well under 2 s. Log ends `[Freenect2DeviceImpl] closed` / `already closed, doing nothing` with no errors after the screenshot. The 300-frame live run took `real 0m6.066s` (5 s of frames). A window close leaves `main` through the same RAII destructors.
+8. Auto → CPU without OpenCL -- PASS: `env OCL_ICD_VENDORS=…/empty-icd timeout 60 ./build/kinect_viewer --screenshot …/KVS-R1-nocl.png --frames 300` → exit 0, `grep -c OpenCL` → 0; viewed: Pipeline cpu, all four panels live, FPS 12.1.
+Extra: `--pipeline gl --frames 300` → exit 0, no GLFW errors; viewed: Pipeline gl, all four panels live, FPS 30.4.
