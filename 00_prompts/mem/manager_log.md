@@ -11,3 +11,9 @@
 - Result: CMake + ImGui shell + frame_convert ctest built and passing (5 step commits); blocked: GLFW "Failed to get EGL display" in nix develop
 - Findings: correct root cause (flake nixpkgs glibc 2.42 < host 2.44). Progress-file timestamps are invented (16:25 for a 15:54 finish). Kinect is plugged in now
 - Action: user-approved `nix flake update nixpkgs` on main (aa5ebc9, verified with Protonect); KVS-01 → pending with manager-note to merge main first
+
+## Iter 003 — 2026-11-15 16:09 — Phase 1 — KVS-01 — OK
+- Class: Complex (resume) — Estimate: 30 — Duration: 2
+- Result: merged main (nixpkgs bump), all 5 proof scenarios PASS with fresh evidence; window opens on glibc 2.44; no-device path forced via bwrap with sensor attached
+- Findings: none (spec deferred to KVS-04 by plan; screenshot checked by manager)
+- Action: none
