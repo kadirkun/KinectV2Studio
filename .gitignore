@@ -12,3 +12,4 @@ build/
 recordings/
 00_prompts/mem/manager/todo.before*
 .vscode/
+dist/

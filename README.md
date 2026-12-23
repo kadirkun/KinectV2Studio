@@ -17,6 +17,20 @@ libfreenect2 gives colour, IR and depth only: there is no audio, accelerometer o
 - A **USB 3** port. The sensor does not stream over USB 2.
 - A GPU with OpenCL is optional: the depth pipeline falls back to the CPU.
 
+### Debian / Ubuntu (.deb)
+
+Packages for **Debian 12** and **Ubuntu 24.04** (amd64) are on the
+[releases page](https://github.com/kadirkun/KinectV2Studio/releases). Pick the one for your system and install it with
+apt, which pulls in the dependencies:
+
+```sh
+sudo apt install ./kinectv2studio_0.1.0-1~ubuntu24.04_amd64.deb
+```
+
+The package ships its own libfreenect2 build, the udev rules (no root needed) and a tmpfiles.d entry that raises the
+usbfs buffer to 1000 MB at boot, so there is nothing else to set up: replug the sensor and run `kinect_viewer`.
+To build the packages yourself (needs Docker): `packaging/deb/build.sh`, output in `dist/`.
+
 ### 2. NixOS module (udev rules + USB memory)
 
 Without the udev rules only root can open the sensor, and with the kernel's default 16 MB usbfs buffer frames get
