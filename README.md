@@ -24,7 +24,7 @@ Packages for **Debian 12** and **Ubuntu 24.04** (amd64) are on the
 apt, which pulls in the dependencies:
 
 ```sh
-sudo apt install ./kinectv2studio_0.1.0-1~ubuntu24.04_amd64.deb
+sudo apt install ./kinectv2studio_0.1.0-1.ubuntu24.04_amd64.deb
 ```
 
 The package ships its own libfreenect2 build, the udev rules (no root needed) and a tmpfiles.d entry that raises the
